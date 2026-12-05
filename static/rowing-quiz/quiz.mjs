@@ -1,0 +1,421 @@
+import {photos} from './photos.mjs';
+import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs';
+
+const count = 30;
+const duration = 10_000;
+const pageSize = 25;
+const app = document.querySelector('#app');
+const welcome = app.firstElementChild.cloneNode(true);
+const client = window.ClubApi?.client;
+const preview = ['localhost', '127.0.0.1'].includes(location.hostname) && window.ROWING_QUIZ_PREVIEW;
+const errors = {
+  quiz_closed: '응시 접수가 마감되었거나 아직 열리지 않았습니다.',
+  quiz_member_required: '승인된 삼성조정클럽 회원 계정으로 로그인해 주세요.',
+  quiz_invalid_nickname: '닉네임은 한글·영문·숫자·공백·밑줄·하이픈 2~16자로 입력해 주세요.',
+  quiz_nickname_taken: '이미 사용 중인 닉네임입니다. 다른 닉네임을 입력해 주세요.',
+  quiz_already_entered: '이 회원으로 응시한 기록이 있습니다. 처음 응시한 카카오 계정으로 접속해 주세요.',
+  quiz_member_changed: '응시 때 연결한 회원과 현재 연결된 회원이 다릅니다. 운영진에게 문의해 주세요.',
+  quiz_admin_required: '이벤트 결과는 클럽 관리자 계정에서 조회할 수 있습니다.',
+  quiz_unavailable: '문항을 준비 중입니다. 운영진에게 문의해 주세요.',
+};
+const formatter = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit',
+});
+const date = value => formatter.format(new Date(value));
+const seconds = ms => (ms / 1000).toFixed(3) + '초';
+let timer;
+let tick;
+let screen;
+let visibleStep;
+
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+
+function button(text, run, className = 'button') {
+  const element = node('button', text, className);
+  element.type = 'button';
+  if (run) element.addEventListener('click', run);
+  return element;
+}
+
+function status(text = '') {
+  const message = node('p', text, 'message');
+  message.setAttribute('role', 'status');
+  return message;
+}
+
+function stopTimer() {
+  clearInterval(timer);
+  tick = null;
+}
+
+function mount(view, body, heading) {
+  stopTimer();
+  const change = screen !== view;
+  screen = view;
+  app.replaceChildren(body);
+  app.setAttribute('aria-busy', 'false');
+  if (heading && change) {
+    heading.tabIndex = -1;
+    heading.focus({preventScroll: true});
+    window.scrollTo(0, 0);
+  }
+}
+
+function section(title, className = '') {
+  const body = node('section', undefined, 'panel ' + className);
+  const heading = node('h1', title);
+  body.append(heading);
+  return {body, heading};
+}
+
+async function request(action, params = {}) {
+  const sentAt = performance.now();
+  const response = preview
+    ? await preview.rpc(action, params)
+    : await client.rpc('rowing_quiz_2026', {p_action: action, ...params});
+  if (response.error) throw response.error;
+  const data = response.data;
+  const delay = Math.min(750, (performance.now() - sentAt) / 2);
+  return {...data, remainingMs: Math.max(0, (data.remainingMs ?? 0) - delay)};
+}
+
+function errorText(error) {
+  return errors[error?.message] || '연결을 확인한 뒤 다시 시도해 주세요.';
+}
+
+function navigation(context) {
+  const nav = node('nav', undefined, 'actions secondary-actions');
+  nav.setAttribute('aria-label', '이벤트 메뉴');
+  nav.append(button('이벤트 순위', () => showList(false)));
+  if (context.admin) nav.append(button('관리자 결과', () => showList(true)));
+  return nav;
+}
+
+function preloadPhotos() {
+  for (const photo of Object.values(photos)) {
+    const image = new Image();
+    image.fetchPriority = 'low';
+    image.src = new URL(photo.path, import.meta.url).href;
+  }
+}
+
+function showWelcome(context, intro = '') {
+  const body = welcome.cloneNode(true);
+  const actions = body.querySelector('#entry-actions');
+  const message = status(intro);
+  actions.replaceChildren(message);
+  if (context.phase === 'open' && context.eligible && context.state !== 'expired') {
+    const form = node('form');
+    const label = node('label', '응시 닉네임');
+    label.htmlFor = 'nickname';
+    const input = node('input');
+    input.id = 'nickname';
+    input.name = 'nickname';
+    input.required = true;
+    input.maxLength = 16;
+    input.autocomplete = 'off';
+    input.placeholder = '예시 · 기흥물살';
+    input.setAttribute('aria-describedby', 'entry-rules');
+    const rules = node('p', '승인 회원당 한 번 응시할 수 있습니다. 닉네임·점수·응답 시간은 이벤트 순위표에 표시됩니다.', 'muted');
+    rules.id = 'entry-rules';
+    const start = button('응시 시작', null, 'button primary');
+    start.type = 'submit';
+    form.append(label, input, rules, start);
+    form.addEventListener('focusin', preloadPhotos, {once: true});
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (start.disabled) return;
+      const nickname = input.value.trim();
+      if (!/^[가-힣a-zA-Z0-9 _-]{2,16}$/u.test(nickname)) {
+        message.textContent = errors.quiz_invalid_nickname;
+        input.focus();
+        return;
+      }
+      start.disabled = true;
+      message.textContent = '출발을 준비하고 있습니다…';
+      try {
+        preloadPhotos();
+        render(await request('start', {p_nickname: nickname}));
+      } catch (error) {
+        message.textContent = errorText(error);
+        start.disabled = false;
+      }
+    });
+    actions.append(form);
+  } else if (context.state === 'expired') {
+    message.textContent = '응시 가능 시간 10분이 지났습니다. 이번 응시는 마감되었습니다.';
+  } else if (!context.signedIn && context.phase !== 'unscheduled') {
+    message.textContent = intro || (context.phase === 'open' ? '클럽 회원 계정으로 로그인해 시작하세요.'
+      : context.phase === 'scheduled' ? `한국시간 ${date(context.opensAt)}에 응시가 열립니다.`
+        : '접수가 종료됐습니다. 로그인하면 이전 결과를 확인할 수 있습니다.');
+    const login = button('카카오로 클럽 로그인', async () => {
+      login.disabled = true;
+      try {
+        const {error} = await client.auth.signInWithOAuth({
+          provider: 'kakao', options: {
+            redirectTo: new URL('./', location.href).href, queryParams: {scope: 'profile_nickname'},
+          },
+        });
+        if (error) throw error;
+      } catch {
+        message.textContent = '카카오 로그인에 연결하지 못했습니다. 다시 시도해 주세요.';
+        login.disabled = false;
+      }
+    }, 'button kakao');
+    actions.append(login);
+  } else if (context.phase === 'open') {
+    message.textContent = '클럽 홈페이지에서 가입을 신청하거나 운영진의 회원 승인 상태를 확인해 주세요.';
+    const home = node('a', '클럽 홈페이지에서 확인', 'button');
+    home.href = '../../';
+    actions.append(home);
+  } else if (context.phase) {
+    message.textContent = context.phase === 'scheduled' ? `한국시간 ${date(context.opensAt)}에 응시가 열립니다.`
+      : context.phase === 'closed' ? '이벤트 응시가 마감되었습니다.' : '연말 이벤트 일정이 확정되면 이곳에서 안내합니다.';
+    if (context.phase === 'scheduled') actions.append(button('일정 새로고침', refresh));
+  } else {
+    actions.append(button('다시 확인', refresh, 'button primary'));
+  }
+  if (context.phase && context.phase !== 'unscheduled') actions.append(navigation(context));
+  if (preview) actions.append(node('p', '로컬 미리보기 · 연습 결과만 저장됩니다.', 'muted'));
+  mount('welcome', body, body.querySelector('h2'));
+}
+
+function showQuestion(data) {
+  const {question, step} = data;
+  const {body, heading} = section(question.prompt, 'question');
+  const meta = node('div', undefined, 'quiz-meta');
+  const progress = node('div', undefined, 'quiz-progress');
+  progress.setAttribute('role', 'progressbar');
+  progress.setAttribute('aria-label', '문항 진행률');
+  progress.setAttribute('aria-valuemin', '0');
+  progress.setAttribute('aria-valuemax', String(count));
+  progress.setAttribute('aria-valuenow', String(step));
+  const bars = node('div', undefined, 'progress-bars');
+  const timeFill = node('div', undefined, 'time-fill');
+  const timeTrack = node('div', undefined, 'time-track');
+  timeTrack.setAttribute('aria-hidden', 'true');
+  timeTrack.append(timeFill);
+  const clock = node('span', '10초', 'clock');
+  clock.setAttribute('aria-label', '남은 시간');
+  meta.append(node('span', `${step} / ${count} · ${question.category === 'club' ? '클럽 상식' : '조정 지식'}`), clock);
+  progress.style.setProperty('--progress', `${step / count * 100}%`);
+  bars.append(progress, timeTrack);
+  body.prepend(meta, bars);
+  const photo = photos[question.image];
+  if (photo) {
+    const image = node('img', undefined, 'question-photo');
+    image.alt = photo.alt;
+    image.decoding = 'async';
+    image.addEventListener('error', () => { image.hidden = true; }, {once: true});
+    image.src = new URL(photo.path, import.meta.url).href;
+    heading.before(image);
+  }
+  const prompt = node('div', undefined, 'choices');
+  const message = status();
+  let sending = false;
+  const choices = question.choices.map((choice, index) => {
+    const item = button('', () => advance(index), 'button choice');
+    const number = node('span', String(index + 1), 'option-number');
+    number.setAttribute('aria-hidden', 'true');
+    item.append(number, node('span', choice));
+    return item;
+  });
+  prompt.append(...choices);
+  body.append(prompt, message);
+  mount('question', body, heading);
+  if (visibleStep !== step) {
+    heading.tabIndex = -1;
+    heading.focus({preventScroll: true});
+    window.scrollTo(0, 0);
+  }
+  visibleStep = step;
+  const room = Math.max(150, data.remainingMs);
+  const perfDeadline = performance.now() + room;
+  const wallDeadline = Date.now() + room;
+
+  async function advance(choice) {
+    if (sending) return;
+    sending = true;
+    stopTimer();
+    for (const control of choices) control.disabled = true;
+    message.textContent = choice === null ? '시간 초과 · 다음 문항 불러오는 중…' : '응답을 제출하는 중…';
+    try {
+      render(await request('answer', {p_step: step, p_choice: choice}));
+    } catch (error) {
+      message.textContent = errorText(error);
+      body.append(button('제출 다시 시도', event => {
+        event.currentTarget.remove();
+        sending = false;
+        advance(choice);
+      }));
+    }
+  }
+
+  tick = () => {
+    const remaining = Math.max(0, Math.min(perfDeadline - performance.now(), wallDeadline - Date.now()));
+    clock.textContent = Math.ceil(remaining / 1000) + '초';
+    clock.classList.toggle('urgent', remaining < 3000);
+    timeFill.style.transform = `scaleX(${Math.min(1, remaining / duration)})`;
+    if (remaining === 0) advance(null);
+  };
+  timer = setInterval(tick, 50);
+  tick();
+}
+
+function grade(score) {
+  if (score >= 90) return '태릉이 놓친 인재';
+  if (score >= 75) return '크루의 리듬 메이커';
+  if (score >= 50) return '주말의 에르고 지배자';
+  if (score >= 25) return '물살에 적응 중';
+  return '오늘부터 새내기 로워';
+}
+
+function showResult(data) {
+  const level = grade(data.score);
+  const {body, heading} = section(level, 'result');
+  const card = node('div', undefined, 'result-card');
+  card.append(node('p', data.nickname + ' 님의 조정력', 'eyebrow'));
+  const score = node('p', String(data.score), 'score');
+  score.append(node('span', '점'));
+  card.append(score, heading, node('p', `정답 ${data.correct} / ${count} · 총 응답 ${seconds(data.totalMs)}`));
+  card.append(node('p', `현재 ${data.rank}위`, 'rank-badge'));
+  const actions = node('div', undefined, 'actions');
+  const message = status();
+  let file;
+  let kakao;
+  const save = button('결과 카드 저장', () => downloadCard(file), 'button primary');
+  save.disabled = true;
+  resultCard(data, level).then(value => {
+    file = value;
+    save.disabled = !file;
+    if (!file) message.textContent = '이 브라우저에서 결과 카드를 만들 수 없습니다.';
+  });
+  const share = button('카카오톡 공유', async () => {
+    message.textContent = await shareResult(data, level, file, kakao);
+  }, 'button kakao');
+  const shareKey = window.ROWING_QUIZ_CONFIG?.kakaoShareKey;
+  if (shareKey) {
+    share.disabled = true;
+    prepareKakao(shareKey).then(sdk => { kakao = sdk; share.disabled = false; });
+  }
+  actions.append(save, share);
+  body.prepend(card);
+  body.append(actions, message, navigation(data));
+  const review = node('details', undefined, 'review');
+  review.append(node('summary', '정답 및 해설'));
+  if (!data.review) {
+    review.append(node('p', `한국시간 ${date(data.reviewAt)}부터 정답과 해설을 볼 수 있습니다.`),
+      button('결과 새로고침', refresh));
+  } else {
+    const list = node('ol');
+    for (const item of data.review) {
+      const row = node('li');
+      row.append(node('h3', item.prompt));
+      row.append(node('p', `${item.correct ? '정답' : '오답'} · ${item.difficulty} · 내 답 ${item.selected ?? '시간 초과'}`,
+        item.correct ? 'correct' : 'incorrect'));
+      row.append(node('p', '정답 · ' + item.answer), node('p', item.explanation));
+      item.sources.forEach((url, index) => {
+        const source = node('a', `근거 ${index + 1}`);
+        source.href = url;
+        source.target = '_blank';
+        source.rel = 'noopener noreferrer';
+        row.append(source);
+      });
+      list.append(row);
+    }
+    review.append(list);
+  }
+  body.append(review);
+  mount('result', body, heading);
+}
+
+function showList(admin, page = 0) {
+  const view = admin ? 'admin' : 'leaderboard';
+  const {body, heading} = section(admin ? '관리자 결과' : '이벤트 순위', 'listing');
+  const message = status('결과를 불러오는 중…');
+  const back = button('모의고사로 돌아가기', refresh);
+  body.append(message, back);
+  mount(view, body, heading);
+  request(view, {p_page: page}).then(data => {
+    if (!body.isConnected) return;
+    const list = node('ol', undefined, 'rank-list');
+    for (const entry of data.entries.slice(0, pageSize)) {
+      const item = node('li');
+      if (admin) {
+        const state = {finished: '완료', active: '진행 중', expired: '시간 만료'}[entry.state];
+        item.append(node('strong', entry.memberName + ' · ' + entry.nickname),
+          node('span', `${state} · ${entry.steps}/30문항 · ${entry.correct}개 정답`),
+          node('span', entry.score == null ? seconds(entry.totalMs) : `${entry.score}점 · ${seconds(entry.totalMs)}`),
+          node('span', `시작 ${date(entry.startedAt)}${entry.finishedAt ? ' · 완료 ' + date(entry.finishedAt) : ''}`));
+      } else {
+        item.append(node('span', `${entry.rank}위`, 'placing'), node('strong', entry.nickname),
+          node('span', `${entry.score}점`), node('span', seconds(entry.totalMs), 'muted'));
+      }
+      list.append(item);
+    }
+    message.textContent = data.entries.length ? (admin ? '회원별 응시 진행과 결과를 확인합니다.'
+      : '점수가 같으면 총 응답 시간이 짧은 참가자가 앞섭니다.') : '아직 표시할 결과가 없습니다.';
+    back.before(list);
+    const pagination = node('div', undefined, 'actions');
+    if (page > 0) pagination.append(button('이전 페이지', () => showList(admin, page - 1)));
+    if (data.entries.length > pageSize) pagination.append(button('다음 페이지', () => showList(admin, page + 1)));
+    back.before(pagination);
+  }).catch(error => {
+    message.textContent = errorText(error);
+    back.before(button('다시 조회', () => showList(admin, page)));
+  });
+}
+
+function render(data) {
+  if (data.state === 'active') showQuestion(data);
+  else if (data.state === 'finished') showResult(data);
+  else showWelcome(data);
+}
+
+async function refresh() {
+  try {
+    render(await request('status'));
+  } catch (error) {
+    if (error.code === 'PGRST202') showWelcome({phase: 'unscheduled'});
+    else showWelcome({}, errorText(error));
+  }
+}
+
+async function init() {
+  for (const photo of Object.values(photos)) {
+    const item = node('li');
+    const link = node('a', photo.credit);
+    link.href = photo.source;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    item.append(link, ' · ' + photo.rights);
+    document.querySelector('#photo-credits').append(item);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick?.(); });
+  const params = new URLSearchParams(location.search);
+  const code = params.get('code');
+  if (code || params.has('error')) {
+    history.replaceState(null, '', location.pathname);
+    try {
+      if (!code) throw new Error();
+      const {error} = await client.auth.exchangeCodeForSession(code);
+      if (error) throw error;
+    } catch {
+      showWelcome({phase: 'open', signedIn: false}, '카카오 로그인 요청이 만료되었거나 취소됐습니다. 다시 시도해 주세요.');
+      return;
+    }
+  }
+  await refresh();
+  if (!preview) {
+    client?.auth.onAuthStateChange(event => {
+      if (event === 'SIGNED_OUT') location.reload();
+    });
+  }
+}
+
+void init();
