@@ -55,7 +55,7 @@ export function resultCard(result, grade) {
   ctx.font = 'bold 52px system-ui, sans-serif';
   ctx.fillText(grade, 120, 590, 760);
   ctx.font = '32px system-ui, sans-serif';
-  ctx.fillText(`정답 ${result.correct}/30 · 응답 ${(result.totalMs / 1000).toFixed(3)}초`, 120, 669, 760);
+  ctx.fillText(`총 응답 ${(result.totalMs / 1000).toFixed(3)}초`, 120, 669, 760);
   return new Promise(resolve => canvas.toBlob(blob => {
     resolve(blob ? new File([blob], fileName, {type: 'image/png'}) : null);
   }, 'image/png'));

@@ -44,16 +44,29 @@ try {
   await page.screenshot({path: output + '/mobile-question.png', fullPage: true});
   await page.reload();
   await step(1);
+  await page.evaluate(() => {
+    window.questionFeedback = [];
+    const app = document.querySelector('#app');
+    new MutationObserver(() => {
+      const message = app.querySelector('.question [role="status"]')?.textContent;
+      if (message) window.questionFeedback.push(message);
+    }).observe(app, {subtree:true, childList:true, characterData:true});
+  });
   await step(2);
 
   for (let number = 2; number <= 30; number++) {
     await step(number);
     const prompt = await page.locator('.question h1').textContent();
     const question = questions.find(item => item.prompt === prompt);
-    await page.locator('.choices button').filter({has: page.getByText(question.choices[question.answer], {exact: true})}).tap();
+    const choice = number === 2 ? (question.answer + 1) % question.choices.length : question.answer;
+    await page.locator('.choices button').filter({has: page.getByText(question.choices[choice], {exact: true})}).tap();
   }
-  await page.getByText('정답 29 / 30', {exact: false}).waitFor();
-  assert.equal(await page.locator('.score').textContent(), '97점');
+  await page.getByRole('heading', {name: '총점', exact:true}).waitFor();
+  assert.equal(await page.locator('.score').textContent(), '93점');
+  assert.doesNotMatch(await page.locator('.result-card').textContent(), /정답|오답/);
+  const feedback = await page.evaluate(() => window.questionFeedback);
+  assert.ok(feedback.includes('다음 문항을 불러오는 중…'));
+  assert.ok(feedback.every(message => ['다음 문항을 불러오는 중…', '총점을 계산하는 중…'].includes(message)));
   await page.screenshot({path: output + '/mobile-result.png', fullPage: true});
   const download = page.waitForEvent('download');
   await page.getByRole('button', {name: '결과 카드 저장'}).tap();
@@ -64,17 +77,17 @@ try {
   assert.equal(bytes.readUInt32BE(16), 1000);
   await page.getByRole('button', {name: '카카오톡 공유'}).tap();
   const shared = await page.evaluate(() => window.sharedResult);
-  assert.match(shared.text, /97점/);
+  assert.match(shared.text, /93점/);
   assert.equal(shared.files[0].type, 'image/png');
   const kakaoPayload = await page.evaluate(async () => {
     const module = await import('/static/rowing-quiz/share.mjs');
     let payload;
     const sdk = {Share: {sendDefault(value) { payload = value; }}};
-    await module.shareResult({nickname: '모바일크루', score: 97}, '태릉이 놓친 인재', null, sdk);
+    await module.shareResult({nickname: '모바일크루', score: 93}, '태릉이 놓친 인재', null, sdk);
     return payload;
   });
   assert.equal(kakaoPayload.objectType, 'feed');
-  assert.match(kakaoPayload.content.description, /97점/);
+  assert.match(kakaoPayload.content.description, /93점/);
   assert.ok(kakaoPayload.content.link.mobileWebUrl.endsWith('/static/rowing-quiz/'));
   await page.getByRole('button', {name: '이벤트 순위'}).tap();
   await page.getByText('모바일크루', {exact: true}).waitFor();
@@ -89,7 +102,7 @@ try {
   await page.getByText('정답 및 해설', {exact: true}).tap();
   assert.equal(await page.locator('.review li').count(), 30);
   assert.deepEqual(errors, []);
-  console.log('375px browser: layout, photos, timeout, resume, 97/100, PNG, native sharing, Kakao payload, rankings, admin, and review passed.');
+  console.log('375px browser: layout, photos, timeout, resume, no answer feedback, final total 93/100, PNG, sharing, rankings, admin, and review passed.');
 } finally {
   await browser?.close();
   await preview.close();

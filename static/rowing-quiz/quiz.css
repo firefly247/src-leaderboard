@@ -82,7 +82,8 @@ main { padding-block: 18px 28px; min-height: 70vh; }
 .score { color: var(--accent); font-size: clamp(4.75rem, 15vw, 7.5rem); line-height: 1; letter-spacing: -.085em; font-weight: 900; margin: 12px 0; font-variant-numeric: tabular-nums; }
 .score span { margin-left: 10px; letter-spacing: 0; font-size: .3em; }
 .result h1, .listing h1 { font-size: clamp(1.45rem, 5vw, 2rem); letter-spacing: -.045em; }
-.result-card h1 + p { margin-top: 8px; }
+.result-card h1 { margin-top: 8px; }
+.result-grade { font-size: clamp(1.25rem, 4vw, 1.65rem); font-weight: 800; }
 .rank-badge { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 6px; background: #26475c; font-weight: 800; }
 .result .actions .button { flex: 1 0 auto; }
 .review { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; }

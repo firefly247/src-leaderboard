@@ -1,5 +1,5 @@
 import {photos} from './photos.mjs';
-import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs';
+import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs?v=20261206-01';
 
 const count = 30;
 const duration = 10_000;
@@ -247,7 +247,7 @@ function showQuestion(data) {
     sending = true;
     stopTimer();
     for (const control of choices) control.disabled = true;
-    message.textContent = choice === null ? '시간 초과 · 다음 문항 불러오는 중…' : '응답을 제출하는 중…';
+    message.textContent = step < count ? '다음 문항을 불러오는 중…' : '총점을 계산하는 중…';
     try {
       render(await request('answer', {p_step: step, p_choice: choice}));
     } catch (error) {
@@ -281,12 +281,14 @@ function grade(score) {
 
 function showResult(data) {
   const level = grade(data.score);
-  const {body, heading} = section(level, 'result');
+  const {body, heading} = section('총점', 'result');
   const card = node('div', undefined, 'result-card');
   card.append(node('p', data.nickname + ' 님의 조정력', 'eyebrow'));
   const score = node('p', String(data.score), 'score');
+  score.id = 'final-score';
   score.append(node('span', '점'));
-  card.append(score, heading, node('p', `정답 ${data.correct} / ${count} · 총 응답 ${seconds(data.totalMs)}`));
+  heading.setAttribute('aria-describedby', score.id);
+  card.append(heading, score, node('p', level, 'result-grade'), node('p', `총 응답 ${seconds(data.totalMs)}`));
   card.append(node('p', `현재 ${data.rank}위`, 'rank-badge'));
   const actions = node('div', undefined, 'actions');
   const message = status();
