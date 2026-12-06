@@ -6,6 +6,7 @@ const duration = 10_000;
 const pageSize = 25;
 const app = document.querySelector('#app');
 const welcome = app.firstElementChild.cloneNode(true);
+welcome.hidden = false;
 const client = window.ClubApi?.client;
 const preview = ['localhost', '127.0.0.1'].includes(location.hostname) && window.ROWING_QUIZ_PREVIEW;
 const errors = {
@@ -17,6 +18,7 @@ const errors = {
   quiz_member_changed: '응시 때 연결한 회원과 현재 연결된 회원이 다릅니다. 운영진에게 문의해 주세요.',
   quiz_admin_required: '이벤트 결과는 클럽 관리자 계정에서 조회할 수 있습니다.',
   quiz_unavailable: '문항을 준비 중입니다. 운영진에게 문의해 주세요.',
+  quiz_preview_required: '아직 오픈 전입니다. 이벤트가 열리면 공지할게요.',
 };
 const formatter = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit',
@@ -109,7 +111,7 @@ function showWelcome(context, intro = '') {
   const actions = body.querySelector('#entry-actions');
   const message = status(intro);
   actions.replaceChildren(message);
-  if (context.phase === 'open' && context.eligible && context.state !== 'expired') {
+  if (['open', 'preview'].includes(context.phase) && context.eligible && context.state !== 'expired') {
     const form = node('form');
     const label = node('label', '응시 닉네임');
     label.htmlFor = 'nickname';
@@ -121,7 +123,9 @@ function showWelcome(context, intro = '') {
     input.autocomplete = 'off';
     input.placeholder = '예시 · 기흥물살';
     input.setAttribute('aria-describedby', 'entry-rules');
-    const rules = node('p', '승인 회원당 한 번 응시할 수 있습니다. 닉네임·점수·응답 시간은 이벤트 순위표에 표시됩니다.', 'muted');
+    const rules = node('p', context.preview
+      ? '관리자 미리보기입니다. 여기서 푼 결과는 정식 이벤트 순위에 포함되지 않습니다.'
+      : '승인 회원당 한 번 응시할 수 있습니다. 닉네임·점수·응답 시간은 이벤트 순위표에 표시됩니다.', 'muted');
     rules.id = 'entry-rules';
     const start = button('응시 시작', null, 'button primary');
     start.type = 'submit';
@@ -372,7 +376,14 @@ function showList(admin, page = 0) {
 }
 
 function render(data) {
-  if (data.state === 'active') showQuestion(data);
+  if (data.phase === 'locked') {
+    const {body, heading} = section('아직 오픈 전입니다', 'listing');
+    body.append(status('이벤트가 열리면 클럽 홈페이지에서 공지할게요.'));
+    const home = node('a', '클럽 홈페이지', 'button');
+    home.href = '../../';
+    body.append(home);
+    mount('locked', body, heading);
+  } else if (data.state === 'active') showQuestion(data);
   else if (data.state === 'finished') showResult(data);
   else showWelcome(data);
 }
@@ -381,7 +392,7 @@ async function refresh() {
   try {
     render(await request('status'));
   } catch (error) {
-    if (error.code === 'PGRST202') showWelcome({phase: 'unscheduled'});
+    if (error.code === 'PGRST202') render({phase: 'locked'});
     else showWelcome({}, errorText(error));
   }
 }

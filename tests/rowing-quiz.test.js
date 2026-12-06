@@ -3,8 +3,38 @@ const {readFile} = require('node:fs/promises');
 const {resolve} = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {test} = require('node:test');
+const {runInNewContext} = require('node:vm');
 
 const pglite = process.env.ROWING_QUIZ_PGLITE;
+
+test('home event announces closure to members and opens the quiz for administrators', async () => {
+  const script = await readFile('static/rowing-quiz/home-event.js', 'utf8');
+  const card = {hidden: true};
+  const notice = {hidden: true};
+  const open = {addEventListener(type, callback) { this[type] = callback; }};
+  const nodes = {clubQuizEvent: card, clubQuizOpen: open, clubQuizNotice: notice};
+  const document = {
+    querySelector(selector) { return nodes[selector.slice(1)]; },
+    addEventListener(type, callback) { this[type] = callback; },
+  };
+  const visits = [];
+  runInNewContext(script, {document, URL, location: {
+    href: 'https://example.com/src-leaderboard/#home', assign: path => visits.push(path.href),
+  }});
+  const session = detail => document['club-auth-changed']({detail});
+  session({signedIn: true, member: {role: 'member'}});
+  assert.equal(card.hidden, false);
+  open.click();
+  assert.match(notice.textContent, /아직 오픈 전/);
+  assert.equal(notice.hidden, false);
+  assert.deepEqual(visits, []);
+  session({signedIn: true, member: {role: 'admin'}});
+  open.click();
+  assert.deepEqual(visits, ['https://example.com/src-leaderboard/static/rowing-quiz/']);
+  session({signedIn: false});
+  assert.equal(card.hidden, true);
+  assert.equal(notice.hidden, true);
+});
 
 test('event assets and review tooling stay separate from the answer bank', async () => {
   const {photos} = await import('../static/rowing-quiz/photos.mjs');
@@ -30,9 +60,15 @@ test('database controls membership, answers, expiry, ties, review release and ad
   const {db, rpc} = await quizDatabase(pglite);
   try {
     const {member, other, admin, unlinked} = actors;
-    assert.equal((await rpc(null, 'status')).phase, 'unscheduled');
+    assert.equal((await rpc(null, 'status')).phase, 'locked');
+    assert.equal((await rpc(member, 'status')).phase, 'locked');
+    assert.equal((await rpc(admin, 'status')).phase, 'preview');
+    await assert.rejects(rpc(member, 'start', {p_nickname: 'Member'}), /quiz_preview_required/);
+    await assert.rejects(rpc(member, 'answer'), /quiz_preview_required/);
+    await assert.rejects(rpc(null, 'leaderboard'), /quiz_preview_required/);
+    await db.exec("update rowing_quiz.event set admin_only = false, opens_at = now() + interval '1 hour', closes_at = now() + interval '2 hours'");
     await assert.rejects(rpc(member, 'start', {p_nickname: 'Closed'}), /quiz_closed/);
-    await db.exec("insert into rowing_quiz.event values (true, now() - interval '1 hour', now() + interval '1 hour')");
+    await db.exec("update rowing_quiz.event set opens_at = now() - interval '1 hour', closes_at = now() + interval '1 hour'");
     assert.equal((await rpc(null, 'status')).signedIn, false);
     assert.equal((await rpc(unlinked, 'status')).eligible, false);
     await assert.rejects(rpc(null, 'start', {p_nickname: 'Guest'}), /quiz_member_required/);
@@ -87,8 +123,8 @@ test('database controls membership, answers, expiry, ties, review release and ad
     await db.exec([
       "update rowing_quiz.attempts set total_ms = 12000 where nickname = 'CrewOne'",
       "update rowing_quiz.attempts set correct = 29, steps = 30, total_ms = 11000, finished_at = now() where nickname = '다른크루'",
-      "insert into rowing_quiz.attempts (user_id, player_name, nickname, question_ids, started_at, question_at, finished_at, steps, correct, total_ms) " +
-        "select gen_random_uuid(), '동점 회원', '동점 크루', question_ids, now(), now(), now(), 30, 29, 11000 " +
+      "insert into rowing_quiz.attempts (user_id, is_preview, player_name, nickname, question_ids, started_at, question_at, finished_at, steps, correct, total_ms) " +
+        "select gen_random_uuid(), false, '동점 회원', '동점 크루', question_ids, now(), now(), now(), 30, 29, 11000 " +
         "from rowing_quiz.attempts where nickname = 'CrewOne'",
       "update rowing_quiz.event set closes_at = now() - interval '11 minutes'",
     ].join(';'));
@@ -102,6 +138,28 @@ test('database controls membership, answers, expiry, ties, review release and ad
     assert.equal(result.review[0].selected, null);
     assert.equal(result.review[1].correct, true);
     assert.equal(result.review[1].selected, result.review[1].answer);
+  } finally {
+    await db.close();
+  }
+});
+
+test('administrator preview answers and scores stay outside the later public event', {
+  skip: !pglite && 'Set ROWING_QUIZ_PGLITE to the path to @electric-sql/pglite dist/index.js',
+}, async () => {
+  const {actors, quizDatabase} = await import('./fixtures/rowing-quiz-db.mjs');
+  const {db, rpc} = await quizDatabase(pglite);
+  try {
+    const start = await rpc(actors.admin, 'start', {p_nickname: '운영진'});
+    assert.equal(start.phase, 'preview');
+    assert.equal(start.step, 1);
+    assert.equal((await rpc(actors.admin, 'answer', {p_step: 1, p_choice: 0})).step, 2);
+    assert.equal((await rpc(actors.admin, 'admin')).entries.length, 1);
+    await db.exec("update rowing_quiz.event set admin_only = false, opens_at = now() - interval '1 hour', closes_at = now() + interval '1 hour'");
+    assert.equal((await rpc(actors.admin, 'admin')).entries.length, 0);
+    const live = await rpc(actors.admin, 'start', {p_nickname: '운영진'});
+    assert.equal(live.phase, 'open');
+    assert.equal(live.step, 1);
+    assert.equal((await rpc(actors.admin, 'answer', {p_step: 1, p_choice: 0})).step, 2);
   } finally {
     await db.close();
   }

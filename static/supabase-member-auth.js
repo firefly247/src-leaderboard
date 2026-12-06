@@ -10,7 +10,7 @@
   function render(){
     button.hidden=Boolean(profile);button.disabled=!api?.ready||pending;logout.hidden=!profile;
     status.textContent=profile?(profile.playerName?`${profile.playerName}님`:profile.requestedPlayerName?`${profile.requestedPlayerName} · 가입 승인 대기`:'회원 가입을 완료해 주세요'):api?.ready?'':'회원 로그인 준비 중';
-    document.dispatchEvent(new CustomEvent('club-auth-changed',{detail:{member:needsName()?null:profile}}));
+    document.dispatchEvent(new CustomEvent('club-auth-changed',{detail:{member:needsName()?null:profile,signedIn:Boolean(profile)}}));
   }
   async function refresh(){
     if(!api?.ready){render();return;}

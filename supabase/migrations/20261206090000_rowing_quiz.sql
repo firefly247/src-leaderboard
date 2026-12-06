@@ -5,9 +5,13 @@ revoke all on schema rowing_quiz from public, anon, authenticated;
 
 create table rowing_quiz.event (
   id boolean primary key default true check (id),
-  opens_at timestamptz not null,
-  closes_at timestamptz not null check (closes_at > opens_at)
+  opens_at timestamptz,
+  closes_at timestamptz,
+  admin_only boolean not null default true,
+  check (admin_only or (opens_at is not null and closes_at is not null and closes_at > opens_at))
 );
+
+insert into rowing_quiz.event default values;
 
 create table rowing_quiz.questions (
   id smallint primary key check (id between 1 and 30),
@@ -22,8 +26,9 @@ create table rowing_quiz.questions (
 );
 
 create table rowing_quiz.attempts (
-  user_id uuid primary key,
-  player_name text not null unique,
+  user_id uuid not null,
+  is_preview boolean not null,
+  player_name text not null,
   nickname text not null,
   question_ids smallint[] not null check (cardinality(question_ids) = 30),
   salt uuid not null default gen_random_uuid(),
@@ -32,19 +37,23 @@ create table rowing_quiz.attempts (
   steps integer not null default 0 check (steps between 0 and 30),
   correct integer not null default 0 check (correct between 0 and steps),
   total_ms integer not null default 0 check (total_ms between 0 and 300000),
-  finished_at timestamptz
+  finished_at timestamptz,
+  primary key (user_id, is_preview),
+  unique (player_name, is_preview)
 );
 
-create unique index rowing_quiz_nickname on rowing_quiz.attempts (lower(nickname));
+create unique index rowing_quiz_nickname on rowing_quiz.attempts (is_preview, lower(nickname));
 create index rowing_quiz_finish_order on rowing_quiz.attempts
-  (correct desc, total_ms, finished_at, user_id) where finished_at is not null;
+  (is_preview, correct desc, total_ms, finished_at, user_id) where finished_at is not null;
 
 create table rowing_quiz.answers (
-  user_id uuid not null references rowing_quiz.attempts(user_id) on delete cascade,
+  user_id uuid not null,
+  is_preview boolean not null,
   step integer not null check (step between 1 and 30),
   choice integer check (choice between 0 and 3),
   elapsed_ms integer not null check (elapsed_ms between 0 and 10000),
-  primary key (user_id, step)
+  primary key (user_id, is_preview, step),
+  foreign key (user_id, is_preview) references rowing_quiz.attempts(user_id, is_preview) on delete cascade
 );
 
 alter table rowing_quiz.event enable row level security;
@@ -74,6 +83,7 @@ declare
   option_order integer[];
   page integer := least(greatest(coalesce(p_page, 0), 0), 1000);
   phase text;
+  preview_mode boolean;
   release_at timestamptz;
   context jsonb;
   entries jsonb;
@@ -89,15 +99,24 @@ begin
   select player_name, role = 'admin' into club_name, is_admin
     from public.club_accounts where user_id = actor;
   select * into event_row from rowing_quiz.event where id;
+  preview_mode := coalesce(event_row.admin_only, true);
+  if preview_mode and is_admin is distinct from true then
+    if p_action = 'status' then
+      return jsonb_build_object('phase', 'locked', 'signedIn', actor is not null);
+    end if;
+    raise exception 'quiz_preview_required';
+  end if;
+  if preview_mode then club_name := coalesce(club_name, actor::text); end if;
   release_at := event_row.closes_at + interval '10 minutes';
   phase := case
     when event_row.id is null then 'unscheduled'
+    when preview_mode then 'preview'
     when received_at < event_row.opens_at then 'scheduled'
     when received_at < event_row.closes_at then 'open'
     else 'closed' end;
   context := jsonb_build_object('phase', phase, 'opensAt', event_row.opens_at,
     'closesAt', event_row.closes_at, 'reviewAt', release_at, 'signedIn', actor is not null,
-    'eligible', club_name is not null, 'admin', coalesce(is_admin, false));
+    'eligible', club_name is not null, 'admin', coalesce(is_admin, false), 'preview', preview_mode);
 
   if p_action = 'leaderboard' then
     select coalesce(jsonb_agg(to_jsonb(row) order by row.rank, row.finished, row.user_id), '[]') into entries
@@ -106,7 +125,7 @@ begin
         select rank() over (order by correct desc, total_ms) as rank, nickname,
           round(correct * 100.0 / 30)::integer as score, total_ms as "totalMs",
           finished_at as finished, user_id
-        from rowing_quiz.attempts where finished_at is not null
+        from rowing_quiz.attempts where is_preview = preview_mode and finished_at is not null
       ) ranked order by rank, finished, user_id limit 26 offset page * 25
     ) row;
     select coalesce(jsonb_agg(value - 'user_id' - 'finished' order by ord), '[]') into entries
@@ -118,13 +137,15 @@ begin
     if is_admin is distinct from true then raise exception 'quiz_admin_required'; end if;
     select coalesce(jsonb_agg(to_jsonb(row) - 'user_id' order by row."startedAt" desc, row.user_id), '[]') into entries
     from (
-      select user_id, player_name as "memberName", nickname, steps, correct, total_ms as "totalMs",
+      select user_id, case when player_name = user_id::text then '관리자' else player_name end as "memberName",
+        nickname, steps, correct, total_ms as "totalMs",
         case when finished_at is not null then round(correct * 100.0 / 30)::integer end as score,
         started_at as "startedAt", finished_at as "finishedAt",
         case when finished_at is not null then 'finished'
           when received_at >= started_at + interval '10 minutes' then 'expired'
           else 'active' end as state
-      from rowing_quiz.attempts order by started_at desc, user_id limit 26 offset page * 25
+      from rowing_quiz.attempts where is_preview = preview_mode
+      order by started_at desc, user_id limit 26 offset page * 25
     ) row;
     return context || jsonb_build_object('entries', entries);
   end if;
@@ -134,9 +155,9 @@ begin
     raise exception 'quiz_member_required';
   end if;
 
-  select * into attempt from rowing_quiz.attempts where user_id = actor for update;
+  select * into attempt from rowing_quiz.attempts where user_id = actor and is_preview = preview_mode for update;
   if not found and p_action = 'start' then
-    if phase <> 'open' then raise exception 'quiz_closed'; end if;
+    if phase not in ('open', 'preview') then raise exception 'quiz_closed'; end if;
     p_nickname := btrim(p_nickname);
     if p_nickname is null or (p_nickname collate "C") !~ '^[a-zA-Z0-9가-힣 _-]{2,16}$' then
       raise exception 'quiz_invalid_nickname';
@@ -146,13 +167,13 @@ begin
       raise exception 'quiz_unavailable';
     end if;
     insert into rowing_quiz.attempts
-      (user_id, player_name, nickname, started_at, question_at, question_ids)
-    select actor, club_name, p_nickname, clock_timestamp(), clock_timestamp(), array_agg(id order by random())
+      (user_id, is_preview, player_name, nickname, started_at, question_at, question_ids)
+    select actor, preview_mode, club_name, p_nickname, clock_timestamp(), clock_timestamp(), array_agg(id order by random())
       from rowing_quiz.questions
     on conflict do nothing;
-    select * into attempt from rowing_quiz.attempts where user_id = actor for update;
+    select * into attempt from rowing_quiz.attempts where user_id = actor and is_preview = preview_mode for update;
     if not found then
-      if exists (select 1 from rowing_quiz.attempts where player_name = club_name) then
+      if exists (select 1 from rowing_quiz.attempts where player_name = club_name and is_preview = preview_mode) then
         raise exception 'quiz_already_entered';
       end if;
       raise exception 'quiz_nickname_taken';
@@ -182,13 +203,13 @@ begin
       end if;
       if elapsed < 10000 then selected := option_order[p_choice + 1]; end if;
       elapsed := least(elapsed, 10000);
-      insert into rowing_quiz.answers (user_id, step, choice, elapsed_ms)
-        values (actor, attempt.steps + 1, selected, elapsed);
+      insert into rowing_quiz.answers (user_id, is_preview, step, choice, elapsed_ms)
+        values (actor, preview_mode, attempt.steps + 1, selected, elapsed);
       update rowing_quiz.attempts set steps = steps + 1,
         correct = correct + case when selected = question.answer then 1 else 0 end,
         total_ms = total_ms + elapsed, question_at = clock_timestamp(),
         finished_at = case when steps = 29 then clock_timestamp() end
-        where user_id = actor returning * into attempt;
+        where user_id = actor and is_preview = preview_mode returning * into attempt;
       if attempt.finished_at is null then
         select * into strict question from rowing_quiz.questions where id = attempt.question_ids[attempt.steps + 1];
         option_order := rowing_quiz.choice_order(attempt.salt, question.id);
@@ -198,14 +219,14 @@ begin
 
   if attempt.finished_at is not null then
     select 1 + count(*) into score_rank from rowing_quiz.attempts
-    where finished_at is not null and (correct > attempt.correct
+    where is_preview = preview_mode and finished_at is not null and (correct > attempt.correct
       or (correct = attempt.correct and total_ms < attempt.total_ms));
-    if received_at >= release_at then
+    if preview_mode or received_at >= release_at then
       select jsonb_agg(jsonb_build_object('prompt', q.prompt, 'selected', q.choices[a.choice + 1],
         'answer', q.choices[q.answer + 1], 'correct', coalesce(a.choice = q.answer, false),
         'explanation', q.explanation, 'difficulty', q.difficulty, 'sources', q.sources) order by a.step)
       into review from rowing_quiz.answers a join rowing_quiz.questions q on q.id = attempt.question_ids[a.step]
-      where a.user_id = actor;
+      where a.user_id = actor and a.is_preview = preview_mode;
     end if;
     return context || jsonb_build_object('state', 'finished', 'nickname', attempt.nickname,
       'score', round(attempt.correct * 100.0 / 30)::integer, 'correct', attempt.correct,

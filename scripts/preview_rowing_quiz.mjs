@@ -28,7 +28,7 @@ export async function startPreview({pglite, questionFile, port = 0} = {}) {
     ? JSON.parse((await readFile(questionFile, 'utf8')).replace(/^\uFEFF/, ''))
     : undefined;
   const {db, rpc} = await quizDatabase(pglite, questions);
-  await db.exec("insert into rowing_quiz.event values (true, now() - interval '1 hour', now() + interval '1 day')");
+  await db.exec("update rowing_quiz.event set admin_only = false, opens_at = now() - interval '1 hour', closes_at = now() + interval '1 day'");
   const server = createServer(async (req, res) => {
     try {
       const {pathname} = new URL(req.url, 'http://127.0.0.1');

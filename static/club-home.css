@@ -4,6 +4,10 @@
 .member-tools { display:grid; gap:4px; }
 .member-tools[hidden],.tab-button[hidden],.club-home [hidden] { display:none; }
 .club-home { --club-ink:#09253b; --club-blue:#1428a0; --club-paper:#f6f3ed; }
+.club-home .club-quiz-event { display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:16px 24px; background:#eef4fb; }
+.club-quiz-event h2 { margin:4px 0 8px; }
+.club-quiz-event p { margin-bottom:0; }
+.club-quiz-event .primary-button { min-height:44px; }
 .club-hero { display:grid; grid-template-columns:1.05fr 1fr; min-height:450px; overflow:hidden; border-radius:24px; background:var(--club-ink); color:white; }
 .club-hero-copy { padding:58px 20px 58px 48px; position:relative; z-index:1; }
 .club-kicker { margin:0 0 24px; font-size:11px; font-weight:750; letter-spacing:.2em; color:#a9bdff; }

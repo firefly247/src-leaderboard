@@ -37,21 +37,23 @@ node scripts/test_rowing_quiz_browser.mjs $env:ROWING_QUIZ_PGLITE <Playwright-in
 
 ## 이벤트 운영
 
+현재 운영 모드는 관리자 미리보기입니다. 클럽 홈페이지에 로그인하면 이벤트 안내가 나타납니다. 관리자는 퀴즈를 열 수 있고 일반 회원에게는 오픈 전 안내가 표시됩니다. Supabase도 관리자 역할을 확인하므로 퀴즈 주소나 API를 직접 열어도 일반 회원은 문제와 결과에 접근할 수 없습니다. 관리자 미리보기 응시와 순위는 정식 이벤트와 별도로 저장됩니다.
+
 승인 회원은 입력한 닉네임으로 한 번 응시합니다. 브라우저를 새로 열거나 요청을 재전송하면 서버가 같은 응시를 이어갑니다. 서버가 문항과 선택지 순서를 결정하고 10초 안에 수신한 답만 채점합니다. 시간 초과에는 10초를 더하며, 정답 수를 100점으로 반올림합니다. 동점이면 서버가 측정한 문항별 응답 시간의 합이 짧은 순서로 정렬합니다. 두 값이 모두 같으면 공동 순위입니다. 응시는 시작 10분 뒤 만료됩니다.
 
 완주자는 점수와 등급을 즉시 볼 수 있습니다. 문제 공유로 인한 순위 영향을 줄이기 위해 정답과 해설은 접수 종료 10분 뒤에 열립니다. 공개 순위에는 닉네임, 점수와 응답 시간을 표시합니다. 관리자는 같은 이벤트 화면의 **관리자 결과**에서 회원명, 완료 여부, 문항 진행, 점수와 시작 시간을 조회합니다.
 
-### 검토 승인 이후에 설정할 항목
+### 설치 및 정식 이벤트 전환
 
 1. 확인할 Supabase 환경에 이벤트 migration을 적용합니다. 기존 DB의 수동 migration 이력이 있으므로 이번 이벤트 SQL만 적용합니다. 운영 문항은 검토가 끝난 `.local/rowing-quiz/seed.sql`을 DB 소유자 권한으로 실행해 넣습니다. 첫 응시 이후에는 시드 변경이 차단됩니다.
 2. Supabase Auth의 리디렉션 허용 목록에 배포할 퀴즈의 정확한 주소를 추가합니다. 운영 주소는 `https://firefly247.github.io/src-leaderboard/static/rowing-quiz/`입니다. 정식 회원과 관리자 계정으로 별도 환경에서 OAuth와 결과 조회를 확인합니다.
 3. 직접 카카오톡 공유에는 `static/rowing-quiz/config.js`의 `kakaoShareKey`에 앱의 **공개 JavaScript 키**를 지정합니다. 카카오 개발자 콘솔의 JavaScript SDK 도메인과 제품 링크 웹 도메인으로 배포 호스트를 등록합니다. 키가 비어 있으면 휴대전화 공유 메뉴를 열며, 메뉴를 사용할 수 없으면 카카오톡에 붙여 넣을 공유 문구와 링크를 복사합니다. 직접 공유 템플릿은 점수·등급·이벤트 링크를 전송하며, 결과 PNG는 저장하거나 지원되는 휴대전화 공유 메뉴에서 첨부할 수 있습니다. [카카오톡 공유 설정 안내](https://developers.kakao.com/docs/ko/tutorial/js-share)
-4. 운영진이 개·폐회 시각을 확정하면 아래 예시의 시각을 해당 한국시간으로 바꿔 적용합니다. 일정이 없으면 로그인·응시 버튼 없이 준비 화면을 표시합니다.
+4. 정식 오픈 시에는 홈페이지 안내 버튼의 관리자 전용 조건을 해제하고, 아래 예시의 시각을 확정된 한국시간으로 바꿔 적용합니다. 기본값인 `admin_only = true`에서는 일정 없이 관리자 미리보기가 가능합니다.
 
 ```sql
 -- 예시 시각입니다. 확정된 한국시간으로 교체한 뒤 실행합니다.
-insert into rowing_quiz.event (id, opens_at, closes_at)
-values (true, '2026-12-19 19:00:00+09'::timestamptz, '2026-12-19 19:30:00+09'::timestamptz)
+insert into rowing_quiz.event (id, opens_at, closes_at, admin_only)
+values (true, '2026-12-19 19:00:00+09'::timestamptz, '2026-12-19 19:30:00+09'::timestamptz, false)
 on conflict (id) do update
-  set opens_at = excluded.opens_at, closes_at = excluded.closes_at;
+  set opens_at = excluded.opens_at, closes_at = excluded.closes_at, admin_only = excluded.admin_only;
 ```
