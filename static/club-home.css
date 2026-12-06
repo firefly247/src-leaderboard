@@ -4,10 +4,6 @@
 .member-tools { display:grid; gap:4px; }
 .member-tools[hidden],.tab-button[hidden],.club-home [hidden] { display:none; }
 .club-home { --club-ink:#09253b; --club-blue:#1428a0; --club-paper:#f6f3ed; }
-.club-home .club-quiz-event:not([hidden]) { display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:16px 24px; background:#eef4fb; }
-.club-quiz-event h2 { margin:4px 0 8px; }
-.club-quiz-event p { margin-bottom:0; }
-.club-quiz-event .primary-button { min-height:44px; }
 .club-hero { display:grid; grid-template-columns:1.05fr 1fr; min-height:450px; overflow:hidden; border-radius:24px; background:var(--club-ink); color:white; }
 .club-hero-copy { padding:58px 20px 58px 48px; position:relative; z-index:1; }
 .club-kicker { margin:0 0 24px; font-size:11px; font-weight:750; letter-spacing:.2em; color:#a9bdff; }
@@ -225,4 +221,41 @@
  .club-home .club-stat>strong,.club-home .club-race h3,.club-home .club-location h3 { font-size:18px; }
  .club-home .club-stat>strong { font-size:26px; }
  .club-home .club-race h3 { font-size:15px; }
+}
+
+.club-home > .club-quiz-event:not([hidden]) {
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:16px 24px;
+ margin:0 0 clamp(18px,2.4vw,26px);
+ padding:clamp(20px,3.5vw,38px);
+ border-radius:20px;
+ background:linear-gradient(90deg,#09253bf5,#09253bbb 56%,#09253b48),
+            var(--club-ink) url("./club/club-race.webp") center 78% / cover no-repeat;
+ color:#fff;
+ font-size:16px;
+}
+.club-home .club-quiz-event .club-kicker { margin:0 0 5px; color:#c5e8f1; font-size:14px; }
+.club-home .club-quiz-event h2 { margin:0 0 6px; color:#fff; line-height:1.3; }
+.club-quiz-event p { margin:0; }
+.club-quiz-event .primary-button { min-height:44px; padding-inline:18px; background:#fff; color:var(--club-ink); font-size:15px; }
+.club-quiz-event .primary-button:hover { background:#dbeef5; }
+.club-quiz-event .primary-button:focus-visible { outline:2px solid #fff; outline-offset:4px; }
+.club-quiz-event .club-home-note:not([hidden]) {
+ margin-top:8px;
+ padding:6px 10px;
+ border-radius:7px;
+ background:var(--club-ink);
+ color:#fff;
+ font-size:14px;
+}
+@media(max-width:560px){
+ .club-home > .club-quiz-event:not([hidden]) {
+  align-items:flex-start;
+  flex-direction:column;
+  border-radius:18px;
+  background-image:linear-gradient(110deg,#09253bee,#09253bba 65%,#09253b68),url("./club/club-race.webp");
+ }
 }
