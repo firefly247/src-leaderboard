@@ -4,7 +4,7 @@
 .member-tools { display:grid; gap:4px; }
 .member-tools[hidden],.tab-button[hidden],.club-home [hidden] { display:none; }
 .club-home { --club-ink:#09253b; --club-blue:#1428a0; --club-paper:#f6f3ed; }
-.club-home .club-quiz-event { display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:16px 24px; background:#eef4fb; }
+.club-home .club-quiz-event:not([hidden]) { display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:16px 24px; background:#eef4fb; }
 .club-quiz-event h2 { margin:4px 0 8px; }
 .club-quiz-event p { margin-bottom:0; }
 .club-quiz-event .primary-button { min-height:44px; }
