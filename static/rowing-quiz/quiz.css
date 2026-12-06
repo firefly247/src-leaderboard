@@ -45,11 +45,8 @@ main { padding-block: 18px 28px; min-height: 70vh; }
 .rules { display: flex; flex-wrap: wrap; gap: 6px; }
 .rules span { padding: 4px 9px; border-radius: 6px; background: #edf5f7; font-size: .875rem; white-space: nowrap; }
 .rules strong { margin-right: 3px; color: var(--blue); font-variant-numeric: tabular-nums; }
-.entry form { margin-top: 14px; }
-.entry label { display: block; margin-bottom: 6px; font-weight: 750; }
-.entry input { display: block; width: 100%; min-height: 50px; padding: 8px 12px; border: 1px solid #aebfcc; border-radius: 10px; background: #fff; color: var(--ink); }
-.entry form .muted { margin-top: 8px; }
-.entry form .button, #entry-actions > .button { width: 100%; margin-top: 10px; }
+#entry-rules { margin-top: 12px; }
+#entry-actions > .button { width: 100%; margin-top: 10px; }
 .button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 9px 13px; border: 1px solid #c5d4df; border-radius: 10px; background: #fff; color: var(--ink); text-align: center; text-decoration: none; font-weight: 750; line-height: 1.3; }
 .button:hover:not(:disabled) { border-color: var(--blue); background: #f1f5ff; }
 .button.primary { border-color: var(--blue); background: var(--blue); color: #fff; }

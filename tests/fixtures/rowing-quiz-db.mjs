@@ -38,6 +38,7 @@ export async function quizDatabase(pgliteEntry, questions = sampleQuestions) {
       ('${actors.unlinked}', null, 'member');
   `);
   await db.exec(await readFile(new URL('../../supabase/migrations/20261206090000_rowing_quiz.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261206120000_rowing_quiz_member_entry.sql', import.meta.url), 'utf8'));
   await db.exec(makeQuizSeed(questions));
 
   async function rpc(actor, action, {p_nickname = null, p_step = null, p_choice = null, p_page = 0} = {}) {

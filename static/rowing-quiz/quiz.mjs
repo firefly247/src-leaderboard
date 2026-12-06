@@ -1,5 +1,5 @@
 import {photos} from './photos.mjs';
-import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs?v=20261206-01';
+import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs?v=20261206-02';
 
 const count = 30;
 const duration = 10_000;
@@ -12,8 +12,6 @@ const preview = ['localhost', '127.0.0.1'].includes(location.hostname) && window
 const errors = {
   quiz_closed: '응시 접수가 마감되었거나 아직 열리지 않았습니다.',
   quiz_member_required: '승인된 삼성조정클럽 회원 계정으로 로그인해 주세요.',
-  quiz_invalid_nickname: '닉네임은 한글·영문·숫자·공백·밑줄·하이픈 2~16자로 입력해 주세요.',
-  quiz_nickname_taken: '이미 사용 중인 닉네임입니다. 다른 닉네임을 입력해 주세요.',
   quiz_already_entered: '이 회원으로 응시한 기록이 있습니다. 처음 응시한 카카오 계정으로 접속해 주세요.',
   quiz_member_changed: '응시 때 연결한 회원과 현재 연결된 회원이 다릅니다. 운영진에게 문의해 주세요.',
   quiz_admin_required: '이벤트 결과는 클럽 관리자 계정에서 조회할 수 있습니다.',
@@ -91,9 +89,10 @@ function errorText(error) {
 }
 
 function navigation(context) {
+  if (!context.eligible && !context.admin) return document.createDocumentFragment();
   const nav = node('nav', undefined, 'actions secondary-actions');
   nav.setAttribute('aria-label', '이벤트 메뉴');
-  nav.append(button('이벤트 순위', () => showList(false)));
+  if (context.eligible) nav.append(button('이벤트 순위', () => showList(false)));
   if (context.admin) nav.append(button('관리자 결과', () => showList(true)));
   return nav;
 }
@@ -112,45 +111,26 @@ function showWelcome(context, intro = '') {
   const message = status(intro);
   actions.replaceChildren(message);
   if (['open', 'preview'].includes(context.phase) && context.eligible && context.state !== 'expired') {
-    const form = node('form');
-    const label = node('label', '응시 닉네임');
-    label.htmlFor = 'nickname';
-    const input = node('input');
-    input.id = 'nickname';
-    input.name = 'nickname';
-    input.required = true;
-    input.maxLength = 16;
-    input.autocomplete = 'off';
-    input.placeholder = '예시 · 기흥물살';
-    input.setAttribute('aria-describedby', 'entry-rules');
     const rules = node('p', context.preview
       ? '관리자 미리보기입니다. 여기서 푼 결과는 정식 이벤트 순위에 포함되지 않습니다.'
-      : '승인 회원당 한 번 응시할 수 있습니다. 닉네임·점수·응답 시간은 이벤트 순위표에 표시됩니다.', 'muted');
+      : '회원당 한 번 응시할 수 있습니다. 회원명·점수·응답 시간은 승인 회원만 볼 수 있는 순위표에 표시됩니다.', 'muted');
     rules.id = 'entry-rules';
     const start = button('응시 시작', null, 'button primary');
-    start.type = 'submit';
-    form.append(label, input, rules, start);
-    form.addEventListener('focusin', preloadPhotos, {once: true});
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
+    start.setAttribute('aria-describedby', rules.id);
+    start.addEventListener('focus', preloadPhotos, {once: true});
+    start.addEventListener('click', async () => {
       if (start.disabled) return;
-      const nickname = input.value.trim();
-      if (!/^[가-힣a-zA-Z0-9 _-]{2,16}$/u.test(nickname)) {
-        message.textContent = errors.quiz_invalid_nickname;
-        input.focus();
-        return;
-      }
       start.disabled = true;
       message.textContent = '출발을 준비하고 있습니다…';
       try {
         preloadPhotos();
-        render(await request('start', {p_nickname: nickname}));
+        render(await request('start'));
       } catch (error) {
         message.textContent = errorText(error);
         start.disabled = false;
       }
     });
-    actions.append(form);
+    actions.append(rules, start);
   } else if (context.state === 'expired') {
     message.textContent = '응시 가능 시간 10분이 지났습니다. 이번 응시는 마감되었습니다.';
   } else if (!context.signedIn && context.phase !== 'unscheduled') {
@@ -283,7 +263,7 @@ function showResult(data) {
   const level = grade(data.score);
   const {body, heading} = section('총점', 'result');
   const card = node('div', undefined, 'result-card');
-  card.append(node('p', data.nickname + ' 님의 조정력', 'eyebrow'));
+  card.append(node('p', data.memberName + ' 님의 조정력', 'eyebrow'));
   const score = node('p', String(data.score), 'score');
   score.id = 'final-score';
   score.append(node('span', '점'));
@@ -354,12 +334,12 @@ function showList(admin, page = 0) {
       const item = node('li');
       if (admin) {
         const state = {finished: '완료', active: '진행 중', expired: '시간 만료'}[entry.state];
-        item.append(node('strong', entry.memberName + ' · ' + entry.nickname),
+        item.append(node('strong', entry.memberName),
           node('span', `${state} · ${entry.steps}/30문항 · ${entry.correct}개 정답`),
           node('span', entry.score == null ? seconds(entry.totalMs) : `${entry.score}점 · ${seconds(entry.totalMs)}`),
           node('span', `시작 ${date(entry.startedAt)}${entry.finishedAt ? ' · 완료 ' + date(entry.finishedAt) : ''}`));
       } else {
-        item.append(node('span', `${entry.rank}위`, 'placing'), node('strong', entry.nickname),
+        item.append(node('span', `${entry.rank}위`, 'placing'), node('strong', entry.memberName),
           node('span', `${entry.score}점`), node('span', seconds(entry.totalMs), 'muted'));
       }
       list.append(item);

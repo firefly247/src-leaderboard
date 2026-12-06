@@ -63,28 +63,30 @@ test('database controls membership, answers, expiry, ties, review release and ad
     assert.equal((await rpc(null, 'status')).phase, 'locked');
     assert.equal((await rpc(member, 'status')).phase, 'locked');
     assert.equal((await rpc(admin, 'status')).phase, 'preview');
-    await assert.rejects(rpc(member, 'start', {p_nickname: 'Member'}), /quiz_preview_required/);
+    await assert.rejects(rpc(member, 'start'), /quiz_preview_required/);
     await assert.rejects(rpc(member, 'answer'), /quiz_preview_required/);
     await assert.rejects(rpc(null, 'leaderboard'), /quiz_preview_required/);
     await db.exec("update rowing_quiz.event set admin_only = false, opens_at = now() + interval '1 hour', closes_at = now() + interval '2 hours'");
-    await assert.rejects(rpc(member, 'start', {p_nickname: 'Closed'}), /quiz_closed/);
+    await assert.rejects(rpc(member, 'start'), /quiz_closed/);
     await db.exec("update rowing_quiz.event set opens_at = now() - interval '1 hour', closes_at = now() + interval '1 hour'");
     assert.equal((await rpc(null, 'status')).signedIn, false);
     assert.equal((await rpc(unlinked, 'status')).eligible, false);
-    await assert.rejects(rpc(null, 'start', {p_nickname: 'Guest'}), /quiz_member_required/);
+    await assert.rejects(rpc(null, 'start'), /quiz_member_required/);
     await assert.rejects(rpc(unlinked, 'answer', {p_step: 1, p_choice: 0}), /quiz_member_required/);
-    await assert.rejects(rpc(member, 'start', {p_nickname: '<script>'}), /quiz_invalid_nickname/);
+    await assert.rejects(rpc(null, 'leaderboard'), /quiz_member_required/);
+    await assert.rejects(rpc(unlinked, 'leaderboard'), /quiz_member_required/);
 
     const [first, repeat] = await Promise.all([
-      rpc(member, 'start', {p_nickname: 'CrewOne'}),
-      rpc(member, 'start', {p_nickname: 'CrewOne'}),
+      rpc(member, 'start'),
+      rpc(member, 'start', {p_nickname: 'Ignored'}),
     ]);
     assert.deepEqual(first.question, repeat.question);
     assert.equal(first.step, 1);
     assert.equal(first.state, 'active');
     assert.ok(first.remainingMs <= 10000 && first.remainingMs > 0);
     assert.deepEqual(Object.keys(first.question).sort(), ['category', 'choices', 'image', 'prompt']);
-    await assert.rejects(rpc(other, 'start', {p_nickname: 'crewone'}), /quiz_nickname_taken/);
+    assert.deepEqual((await db.query('select player_name, nickname from rowing_quiz.attempts')).rows[0],
+      {player_name: '미리보기 회원', nickname: null});
     await assert.rejects(rpc(member, 'answer', {p_step: 1, p_choice: 4}), /quiz_invalid_choice/);
     await assert.rejects(db.transaction(async tx => {
       await tx.exec('set local role authenticated; select answer from rowing_quiz.questions');
@@ -108,30 +110,31 @@ test('database controls membership, answers, expiry, ties, review release and ad
     assert.equal(result.score, 97);
     assert.equal(result.rank, 1);
     assert.equal(result.review, null);
-    assert.equal((await rpc(member, 'start', {p_nickname: 'Different'})).nickname, 'CrewOne');
+    await db.query('update rowing_quiz.attempts set nickname = $1 where user_id = $2', ['기존 닉네임', member]);
+    assert.equal((await rpc(member, 'start', {p_nickname: 'Different'})).memberName, '미리보기 회원');
 
-    const second = await rpc(other, 'start', {p_nickname: '다른크루'});
+    const second = await rpc(other, 'start');
     assert.equal(second.step, 1);
     await db.query("update rowing_quiz.attempts set started_at = now() - interval '11 minutes' where user_id = $1", [other]);
     assert.equal((await rpc(other, 'status')).state, 'expired');
     await assert.rejects(rpc(member, 'admin'), /quiz_admin_required/);
     let entries = (await rpc(admin, 'admin')).entries;
     assert.equal(entries.length, 2);
-    assert.equal(entries.find(entry => entry.nickname === '다른크루').state, 'expired');
+    assert.equal(entries.find(entry => entry.memberName === '두 번째 회원').state, 'expired');
 
     // Pin exact times to exercise rank ordering independently of wall-clock jitter.
     await db.exec([
-      "update rowing_quiz.attempts set total_ms = 12000 where nickname = 'CrewOne'",
-      "update rowing_quiz.attempts set correct = 29, steps = 30, total_ms = 11000, finished_at = now() where nickname = '다른크루'",
-      "insert into rowing_quiz.attempts (user_id, is_preview, player_name, nickname, question_ids, started_at, question_at, finished_at, steps, correct, total_ms) " +
-        "select gen_random_uuid(), false, '동점 회원', '동점 크루', question_ids, now(), now(), now(), 30, 29, 11000 " +
-        "from rowing_quiz.attempts where nickname = 'CrewOne'",
+      "update rowing_quiz.attempts set total_ms = 12000 where player_name = '미리보기 회원'",
+      "update rowing_quiz.attempts set correct = 29, steps = 30, total_ms = 11000, finished_at = now() where player_name = '두 번째 회원'",
+      "insert into rowing_quiz.attempts (user_id, is_preview, player_name, question_ids, started_at, question_at, finished_at, steps, correct, total_ms) " +
+        "select gen_random_uuid(), false, '동점 회원', question_ids, now(), now(), now(), 30, 29, 11000 " +
+        "from rowing_quiz.attempts where player_name = '미리보기 회원'",
       "update rowing_quiz.event set closes_at = now() - interval '11 minutes'",
     ].join(';'));
-    entries = (await rpc(null, 'leaderboard')).entries;
+    entries = (await rpc(member, 'leaderboard')).entries;
     assert.deepEqual(entries.map(entry => entry.rank), [1, 1, 3]);
-    assert.equal(entries[2].nickname, 'CrewOne');
-    assert.deepEqual(Object.keys(entries[0]).sort(), ['nickname', 'rank', 'score', 'totalMs']);
+    assert.equal(entries[2].memberName, '미리보기 회원');
+    assert.deepEqual(Object.keys(entries[0]).sort(), ['memberName', 'nickname', 'rank', 'score', 'totalMs']);
     result = await rpc(member, 'status');
     assert.equal(result.rank, 3);
     assert.equal(result.review.length, 30);
@@ -149,14 +152,14 @@ test('administrator preview answers and scores stay outside the later public eve
   const {actors, quizDatabase} = await import('./fixtures/rowing-quiz-db.mjs');
   const {db, rpc} = await quizDatabase(pglite);
   try {
-    const start = await rpc(actors.admin, 'start', {p_nickname: '운영진'});
+    const start = await rpc(actors.admin, 'start');
     assert.equal(start.phase, 'preview');
     assert.equal(start.step, 1);
     assert.equal((await rpc(actors.admin, 'answer', {p_step: 1, p_choice: 0})).step, 2);
     assert.equal((await rpc(actors.admin, 'admin')).entries.length, 1);
     await db.exec("update rowing_quiz.event set admin_only = false, opens_at = now() - interval '1 hour', closes_at = now() + interval '1 hour'");
     assert.equal((await rpc(actors.admin, 'admin')).entries.length, 0);
-    const live = await rpc(actors.admin, 'start', {p_nickname: '운영진'});
+    const live = await rpc(actors.admin, 'start');
     assert.equal(live.phase, 'open');
     assert.equal(live.step, 1);
     assert.equal((await rpc(actors.admin, 'answer', {p_step: 1, p_choice: 0})).step, 2);

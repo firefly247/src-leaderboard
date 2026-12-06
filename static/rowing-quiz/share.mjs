@@ -44,7 +44,7 @@ export function resultCard(result, grade) {
   ctx.font = 'bold 41px system-ui, sans-serif';
   ctx.fillText('2026 조정력 모의고사', 120, 215);
   ctx.font = 'bold 36px system-ui, sans-serif';
-  ctx.fillText(result.nickname + ' 님', 120, 290, 760);
+  ctx.fillText('나의 조정력', 120, 290, 760);
   ctx.fillStyle = '#1428a0';
   ctx.font = 'bold 138px system-ui, sans-serif';
   ctx.fillText(String(result.score), 108, 471);
@@ -73,7 +73,7 @@ export function downloadCard(file) {
 }
 
 export async function shareResult(result, grade, file, kakao) {
-  const text = `${result.nickname} · ${result.score}점 · ${grade}`;
+  const text = `${result.score}점 · ${grade}`;
   if (kakao) {
     try {
       const link = {mobileWebUrl: eventUrl, webUrl: eventUrl};
