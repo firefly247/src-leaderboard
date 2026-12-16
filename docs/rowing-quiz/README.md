@@ -26,10 +26,10 @@
 Node.js와 `@electric-sql/pglite`의 `dist/index.js` 경로가 필요합니다. 네 번째 명령에서 문항 파일 인수를 생략하면 공개 연습 문항을 사용합니다. 로컬 DB는 실행 프로세스에만 저장됩니다.
 
 ```powershell
-node scripts/prepare_rowing_quiz.mjs .local/rowing-quiz/questions.json
+node scripts/prepare_rowing_quiz.mjs .local/rowing-quiz/shortlist/questions.json
 $env:ROWING_QUIZ_PGLITE = ".local/pglite/package/dist/index.js"
 node --test tests/*.test.js
-node scripts/preview_rowing_quiz.mjs $env:ROWING_QUIZ_PGLITE .local/rowing-quiz/questions.json
+node scripts/preview_rowing_quiz.mjs $env:ROWING_QUIZ_PGLITE .local/rowing-quiz/shortlist/questions.json
 ```
 
 미리보기 주소는 `http://127.0.0.1:8046/static/rowing-quiz/`입니다.
@@ -37,7 +37,7 @@ node scripts/preview_rowing_quiz.mjs $env:ROWING_QUIZ_PGLITE .local/rowing-quiz/
 브라우저 테스트 추가 인수는 설치한 Playwright의 `index.mjs`와 Chrome 실행 파일 경로입니다. Chrome 경로를 생략하면 Playwright 기본 Chromium을 사용합니다.
 
 ```powershell
-node scripts/test_rowing_quiz_browser.mjs $env:ROWING_QUIZ_PGLITE <Playwright-index.mjs> <Chrome.exe> .local/rowing-quiz/questions.json
+node scripts/test_rowing_quiz_browser.mjs $env:ROWING_QUIZ_PGLITE <Playwright-index.mjs> <Chrome.exe> .local/rowing-quiz/shortlist/questions.json
 ```
 
 ## 이벤트 운영
