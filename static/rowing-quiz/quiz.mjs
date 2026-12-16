@@ -1,4 +1,4 @@
-import {photos} from './photos.mjs?v=20261217-03';
+import {photos} from './photos.mjs?v=20261217-04';
 import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs?v=20261217-02';
 
 const legacyQuestionCount = 30;

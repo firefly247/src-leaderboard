@@ -14,6 +14,7 @@ const questions = questionFile
   ? JSON.parse((await readFile(questionFile, 'utf8')).replace(/^\uFEFF/, ''))
   : sampleQuestions;
 const fixedChoices = new Set(questions.length === 15 ? [1, 3, 5, 8, 9, 10, 11, 13] : []);
+const replacementPhotos = new Set(['question-water-stroke', 'question-rowing-motion', 'question-boat-detail', 'question-race-start']);
 const expectedScore = Math.round((questions.length - 2) * 100 / questions.length);
 const scoreText = `${expectedScore}점`;
 const preview = await startPreview({pglite, questionFile});
@@ -87,6 +88,11 @@ try {
     assert.equal(await page.locator('.choices button').count(), question.choices.length);
     if (fixedChoices.has(number)) {
       assert.deepEqual(await page.locator('.choices button span:last-child').allTextContents(), question.choices);
+    }
+    if (replacementPhotos.has(question.image)) {
+      const photo = page.locator('.question-photo');
+      await photo.evaluate(img => img.decode());
+      assert.ok((await photo.getAttribute('src')).endsWith('/' + question.image + '.webp'));
     }
     if (question.image === 'question-pm5' || question.image === 'question-founders') {
       const photo = page.locator('.question-photo');
