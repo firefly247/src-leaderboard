@@ -69,8 +69,8 @@ main { padding-block: 18px 28px; min-height: 70vh; }
 .quiz-progress::before { content: ""; display: block; width: var(--progress); height: 100%; background: var(--blue); }
 .time-track { height: 3px; }
 .time-fill { height: 100%; background: #00788b; transform-origin: left; }
-.question-photo { display: block; width: 100%; height: clamp(102px, 23vw, 165px); border-radius: 10px; background: #e3edf4; object-fit: cover; }
-.question-photo-full { object-fit: contain; }
+.question-photo { display: block; width: 100%; height: auto; border-radius: 10px; background: #e3edf4; object-fit: contain; }
+.question-photo-portrait { width: auto; max-width: 100%; height: clamp(140px, 32svh, 240px); margin-inline: auto; }
 .question h1 { margin: 12px 0; font-size: clamp(1.25rem, 4.7vw, 1.75rem); line-height: 1.33; letter-spacing: -.038em; overflow-wrap: anywhere; word-break: keep-all; }
 .choices { display: grid; gap: 7px; }
 .choice { width: 100%; justify-content: start; text-align: left; min-height: 46px; }
@@ -120,5 +120,4 @@ main { padding-block: 18px 28px; min-height: 70vh; }
   main { padding-top: 38px; }
   .welcome { grid-template-columns: 1.25fr 1fr; gap: 18px; }
   .hero { min-height: 460px; }
-  .question-photo { height: 165px; }
 }

@@ -54,7 +54,7 @@ test('home event applies the server visibility setting and only shows controls t
   assert.equal(visibilityStatus.textContent, '현재 전체 회원 공개');
   await session({signedIn: true, member: {role: 'member'}});
   await open.click();
-  assert.deepEqual(visits, ['https://example.com/src-leaderboard/static/rowing-quiz/']);
+  assert.deepEqual(visits, ['https://example.com/src-leaderboard/static/rowing-quiz/?entry=1']);
   await session({signedIn: true, member: {role: 'admin'}});
   await toggle.click();
   await session({signedIn: false});

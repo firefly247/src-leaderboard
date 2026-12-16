@@ -20,7 +20,7 @@ export function validateQuestions(questions) {
       new Set(question.choices).size === choiceCount, label);
     assert.ok(Number.isInteger(question.answer) && question.answer >= 0 && question.answer < choiceCount, label);
     assert.ok(['쉬움', '보통', '어려움'].includes(question.difficulty), label);
-    assert.ok(Object.hasOwn(photos, question.image), label);
+    assert.ok(question.image === '' || Object.hasOwn(photos, question.image), label);
     assert.ok(Array.isArray(question.sources) && question.sources.every(source => new URL(source).protocol === 'https:'), label);
   }
 }
@@ -58,7 +58,7 @@ export function reviewMarkdown(questions) {
       escape(question.prompt), options, `${question.answer + 1}. ${escape(question.choices[question.answer])}`,
       escape(question.explanation),
       question.sources.map((source, index) => `[근거 ${index + 1}](${source})`).join(' · '),
-      (photo.source ? `[${photo.credit}](${photo.source})` : photo.credit) + ` · ${photo.rights}`,
+      photo ? (photo.source ? `[${photo.credit}](${photo.source})` : photo.credit) + ` · ${photo.rights}` : '—',
     ].join(' | ');
   });
   const clubCount = questions.filter(q => q.category === 'club').length;

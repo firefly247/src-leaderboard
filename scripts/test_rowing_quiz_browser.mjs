@@ -44,7 +44,11 @@ try {
   }
   await step(1);
   assert.equal(await page.getByRole('progressbar').getAttribute('aria-valuemax'), String(questions.length));
-  await page.waitForFunction(() => document.querySelector('.question-photo')?.naturalWidth > 0);
+  if (questions.length === 15 && !questions[0].image) {
+    assert.equal(await page.locator('.question-photo').count(), 0);
+  } else {
+    await page.waitForFunction(() => document.querySelector('.question-photo')?.naturalWidth > 0);
+  }
   assert.equal(await page.locator('.choices button').count(), 4);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({path: output + '/mobile-question.png', fullPage: true});
@@ -66,6 +70,20 @@ try {
     const question = questions.find(item => item.prompt === prompt);
     if (questions.length === 15) assert.equal(prompt, questions[number - 1].prompt);
     assert.equal(await page.locator('.choices button').count(), question.choices.length);
+    if (question.image === 'question-pm5' || question.image === 'question-founders') {
+      const photo = page.locator('.question-photo');
+      await photo.evaluate(img => img.decode());
+      const dimensions = await photo.evaluate(img => ({
+        rendered: img.clientWidth / img.clientHeight,
+        original: img.naturalWidth / img.naturalHeight,
+        portrait: img.classList.contains('question-photo-portrait'),
+        displayedWidth: img.clientWidth,
+        containerWidth: img.parentElement.clientWidth,
+      }));
+      assert.ok(Math.abs(dimensions.rendered - dimensions.original) < .025);
+      assert.equal(dimensions.portrait, question.image === 'question-pm5');
+      assert.ok(dimensions.displayedWidth <= dimensions.containerWidth);
+    }
     const choice = number === 2 ? (question.answer + 1) % question.choices.length : question.answer;
     await page.locator('.choices button').filter({has: page.getByText(question.choices[choice], {exact: true})}).tap();
   }
@@ -149,6 +167,13 @@ try {
   await step(1);
   const {rows} = await preview.db.query('select attempt_no from rowing_quiz.attempts order by attempt_no');
   assert.deepEqual(rows.map(row => row.attempt_no), [1, 2]);
+  await preview.db.exec("update rowing_quiz.attempts set question_at = now() - interval '11 seconds' where attempt_no = 2");
+  await page.goto(preview.url + '?entry=1');
+  await page.getByRole('heading', {name: 'Attention,', exact: true}).waitFor();
+  assert.equal((await preview.db.query('select steps from rowing_quiz.attempts where attempt_no = 2')).rows[0].steps, 0);
+  assert.equal(await page.getByRole('progressbar').count(), 0);
+  await page.getByRole('button', {name: 'Go', exact: true}).tap();
+  await step(2);
   assert.deepEqual(errors, []);
   console.log(`375px browser: layout, photos, timeout, resume, no answer feedback, final total ${expectedScore}/100, PNG, sharing, rankings, admin, and review passed.`);
 } finally {

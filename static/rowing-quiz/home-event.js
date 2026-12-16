@@ -46,14 +46,14 @@
   button.addEventListener('click', async () => {
     const current = session;
     if (isAdmin) {
-      location.assign(new URL('static/rowing-quiz/', location.href));
+      location.assign(new URL('static/rowing-quiz/?entry=1', location.href));
       return;
     }
     button.disabled = true;
     try {
       const data = await visibility();
       if (current !== session) return;
-      if (data.canOpen) location.assign(new URL('static/rowing-quiz/', location.href));
+      if (data.canOpen) location.assign(new URL('static/rowing-quiz/?entry=1', location.href));
       else {
         notice.textContent = data.adminOnly ? '아직 오픈 전입니다. 이벤트가 열리면 공지할게요.'
           : '승인된 삼성조정클럽 회원 계정으로 로그인해 주세요.';

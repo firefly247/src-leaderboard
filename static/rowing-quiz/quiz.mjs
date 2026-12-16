@@ -1,4 +1,4 @@
-import {photos} from './photos.mjs?v=20261217-01';
+import {photos} from './photos.mjs?v=20261217-02';
 import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs?v=20261217-02';
 
 const legacyQuestionCount = 30;
@@ -185,9 +185,10 @@ function showWelcome(context, intro = '') {
   } else if (context.phase) {
     message.textContent = context.phase === 'scheduled' ? `한국시간 ${date(context.opensAt)}에 응시가 열립니다.`
       : context.phase === 'closed' ? '이벤트 응시가 마감되었습니다.' : '연말 이벤트 일정이 확정되면 이곳에서 안내합니다.';
-    if (context.phase === 'scheduled') actions.append(button('일정 새로고침', refresh));
+    if (context.phase === 'scheduled') actions.append(button('일정 새로고침', () => loadState('entry')));
+    if (context.phase === 'closed' && context.eligible) actions.append(button('응시 결과 보기', refresh));
   } else {
-    actions.append(button('다시 확인', refresh, 'button primary'));
+    actions.append(button('다시 확인', () => loadState('entry'), 'button primary'));
   }
   if (context.phase && context.phase !== 'unscheduled') actions.append(navigation(context));
   if (preview) actions.append(node('p', '로컬 미리보기 · 연습 결과만 저장됩니다.', 'muted'));
@@ -218,9 +219,11 @@ function showQuestion(data) {
   const photo = photos[question.image];
   if (photo) {
     const image = node('img', undefined, 'question-photo');
-    if (photo.contain) image.classList.add('question-photo-full');
     image.alt = photo.alt;
     image.decoding = 'async';
+    image.addEventListener('load', () => {
+      image.classList.toggle('question-photo-portrait', image.naturalHeight > image.naturalWidth);
+    }, {once: true});
     image.addEventListener('error', () => { image.hidden = true; }, {once: true});
     image.src = new URL(photo.path, import.meta.url).href;
     heading.before(image);
@@ -468,13 +471,28 @@ function render(data) {
   else showWelcome(data);
 }
 
-async function refresh() {
+async function loadState(action) {
   try {
-    render(await request('status'));
+    if (action === 'entry') {
+      // The standings response has the entry context without advancing an active attempt.
+      try {
+        showWelcome(await request('leaderboard'));
+      } catch (error) {
+        if (error.message === 'quiz_preview_required') render({phase: 'locked'});
+        else if (error.message === 'quiz_member_required') await refresh();
+        else throw error;
+      }
+      return;
+    }
+    render(await request(action));
   } catch (error) {
     if (error.code === 'PGRST202') render({phase: 'locked'});
     else showWelcome({}, errorText(error));
   }
+}
+
+function refresh() {
+  return loadState('status');
 }
 
 async function init() {
@@ -492,6 +510,8 @@ async function init() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick?.(); });
   const params = new URLSearchParams(location.search);
   const code = params.get('code');
+  const showEntry = params.has('entry') || Boolean(code);
+  if (params.has('entry')) history.replaceState(null, '', location.pathname);
   if (code || params.has('error')) {
     history.replaceState(null, '', location.pathname);
     try {
@@ -503,7 +523,7 @@ async function init() {
       return;
     }
   }
-  await refresh();
+  await loadState(showEntry ? 'entry' : 'status');
   if (!preview) {
     client?.auth.onAuthStateChange(event => {
       if (event === 'SIGNED_OUT') location.reload();
