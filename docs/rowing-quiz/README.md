@@ -16,6 +16,7 @@
 | `supabase/migrations/20261217130000_rowing_quiz_training_photos.sql` | 공용 훈련 사진 제거 |
 | `supabase/migrations/20261217140000_rowing_quiz_start_results.sql` | 시작 화면에서 새 응시와 최근 완료 결과를 각각 선택 |
 | `supabase/migrations/20261217150000_rowing_quiz_restart.sql` | Go로 새 응시 시작, 미완료 응시는 중단 상태로 기록 |
+| `supabase/migrations/20261217160000_rowing_quiz_reviewed_choices.sql` | 새 응시에서 검토한 8문항의 보기 순서를 고정 |
 | `scripts/prepare_rowing_quiz.mjs` | 검토용 Markdown과 검증된 SQL 문항 파일 생성 |
 | `scripts/preview_rowing_quiz.mjs` | 루프백 전용 미리보기 서버와 퀴즈용 임시 DB |
 | `tests/rowing-quiz.test.js`, `tests/fixtures/rowing-quiz-db.mjs`, `scripts/test_rowing_quiz_browser.mjs` | SQL 및 브라우저 회귀 검증 |

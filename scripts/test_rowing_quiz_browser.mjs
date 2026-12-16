@@ -13,6 +13,7 @@ const {chromium} = await import(pathToFileURL(resolve(playwright)));
 const questions = questionFile
   ? JSON.parse((await readFile(questionFile, 'utf8')).replace(/^\uFEFF/, ''))
   : sampleQuestions;
+const fixedChoices = new Set(questions.length === 15 ? [1, 3, 5, 8, 9, 10, 11, 13] : []);
 const expectedScore = Math.round((questions.length - 2) * 100 / questions.length);
 const scoreText = `${expectedScore}점`;
 const preview = await startPreview({pglite, questionFile});
@@ -54,6 +55,9 @@ try {
     await page.getByRole('progressbar').and(page.locator(`[aria-valuenow="${number}"]`)).waitFor();
   }
   await step(1);
+  if (fixedChoices.has(1)) {
+    assert.deepEqual(await page.locator('.choices button span:last-child').allTextContents(), questions[0].choices);
+  }
   assert.equal(await page.getByRole('progressbar').getAttribute('aria-valuemax'), String(questions.length));
   if (questions.length === 15 && !questions[0].image) {
     assert.equal(await page.locator('.question-photo').count(), 0);
@@ -81,6 +85,9 @@ try {
     const question = questions.find(item => item.prompt === prompt);
     if (questions.length === 15) assert.equal(prompt, questions[number - 1].prompt);
     assert.equal(await page.locator('.choices button').count(), question.choices.length);
+    if (fixedChoices.has(number)) {
+      assert.deepEqual(await page.locator('.choices button span:last-child').allTextContents(), question.choices);
+    }
     if (question.image === 'question-pm5' || question.image === 'question-founders') {
       const photo = page.locator('.question-photo');
       await photo.evaluate(img => img.decode());

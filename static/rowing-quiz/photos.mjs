@@ -8,6 +8,8 @@ export const photos = Object.freeze({
     source: club, credit: '삼성조정클럽 · 홈페이지 대회 사진', rights: '클럽 홈페이지 기존 자산'},
   'club-erg': {path: '../club/club-erg.webp', alt: '로잉머신으로 실내 훈련 중인 삼성조정클럽 회원들',
     source: club, credit: '삼성조정클럽 · 홈페이지 실내 훈련 사진', rights: '클럽 홈페이지 기존 자산'},
+  'question-club-history': {path: './images/question-club-history.webp', alt: '선착장에서 파란 조정 보트와 함께 촬영한 삼성조정클럽 단체 사진',
+    credit: '삼성조정클럽 단체 사진', rights: '운영진 제공'},
   'question-pm5': {path: './images/question-pm5.webp', alt: 'Concept2 PM5 화면 예시. 계산에는 문제에 적힌 페이스를 사용하세요.',
     credit: 'Concept2 PM5 참고 사진', rights: '운영진 제공'},
   'question-stroke-side': {path: './images/question-stroke-side.webp', alt: '호수에서 조정 보트에 탄 삼성조정클럽 회원들',
