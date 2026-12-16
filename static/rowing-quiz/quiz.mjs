@@ -496,17 +496,6 @@ function refresh() {
 }
 
 async function init() {
-  for (const photo of Object.values(photos)) {
-    const item = node('li', photo.credit + ' · ' + photo.rights);
-    if (photo.source) {
-      const link = node('a', photo.credit);
-      link.href = photo.source;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      item.replaceChildren(link, ' · ' + photo.rights);
-    }
-    document.querySelector('#photo-credits').append(item);
-  }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick?.(); });
   const params = new URLSearchParams(location.search);
   const code = params.get('code');

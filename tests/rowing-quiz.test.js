@@ -11,12 +11,11 @@ test('home event applies the server visibility setting and only shows controls t
   const script = await readFile('static/rowing-quiz/home-event.js', 'utf8');
   const card = {hidden: true};
   const notice = {hidden: true};
-  const open = {addEventListener(type, callback) { this[type] = callback; }};
-  const toggle = {addEventListener(type, callback) { this[type] = callback; }};
-  const settings = {hidden: true};
-  const visibilityStatus = {};
-  const nodes = {clubQuizEvent: card, clubQuizOpen: open, clubQuizNotice: notice,
-    clubQuizVisibility: settings, clubQuizVisibilityStatus: visibilityStatus, clubQuizVisibilityToggle: toggle};
+  const open = {href: 'https://example.com/src-leaderboard/static/rowing-quiz/?entry=1',
+    addEventListener(type, callback) { this[type] = callback; }};
+  const toggle = {addEventListener(type, callback) { this[type] = callback; },
+    setAttribute(name, value) { this[name] = value; }};
+  const nodes = {clubQuizEvent: card, clubQuizOpen: open, clubQuizNotice: notice, clubQuizVisibilityToggle: toggle};
   const document = {
     querySelector(selector) { return nodes[selector.slice(1)]; },
     addEventListener(type, callback) { this[type] = callback; },
@@ -32,28 +31,31 @@ test('home event applies the server visibility setting and only shows controls t
     }
     return {data: {adminOnly, admin, canOpen: admin || !adminOnly}};
   }}}};
-  runInNewContext(script, {document, window, URL, location: {
-    href: 'https://example.com/src-leaderboard/#home', assign: path => visits.push(path.href),
-  }});
+  runInNewContext(script, {document, window, location: {assign: path => visits.push(path)}});
   const session = detail => {
     admin = detail.member?.role === 'admin';
     return document['club-auth-changed']({detail});
   };
   await session({signedIn: true, member: {role: 'member'}});
   assert.equal(card.hidden, false);
-  await open.click();
+  let intercepted = false;
+  const click = {preventDefault() { intercepted = true; }};
+  await open.click(click);
+  assert.equal(intercepted, true);
   assert.match(notice.textContent, /아직 오픈 전/);
   assert.equal(notice.hidden, false);
-  assert.equal(settings.hidden, true);
+  assert.equal(toggle.hidden, true);
   assert.deepEqual(visits, []);
   await session({signedIn: true, member: {role: 'admin'}});
-  assert.equal(settings.hidden, false);
-  assert.equal(toggle.textContent, '전체 회원에게 공개');
+  assert.equal(toggle.hidden, false);
+  assert.equal(toggle['aria-checked'], 'false');
+  intercepted = false;
+  await open.click(click);
+  assert.equal(intercepted, false);
   await toggle.click();
-  assert.equal(toggle.textContent, '관리자만 보기');
-  assert.equal(visibilityStatus.textContent, '현재 전체 회원 공개');
+  assert.equal(toggle['aria-checked'], 'true');
   await session({signedIn: true, member: {role: 'member'}});
-  await open.click();
+  await open.click(click);
   assert.deepEqual(visits, ['https://example.com/src-leaderboard/static/rowing-quiz/?entry=1']);
   await session({signedIn: true, member: {role: 'admin'}});
   await toggle.click();

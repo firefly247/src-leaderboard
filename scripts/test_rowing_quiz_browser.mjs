@@ -30,7 +30,11 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(preview.url);
-  await page.getByRole('heading', {name: 'Attention,', exact: true}).waitFor();
+  const entryHeading = '조정 상식부터 동호회 역사까지! Attention,';
+  await page.getByRole('heading', {name: entryHeading, exact: true}).waitFor();
+  const title = page.getByRole('heading', {name: '조정력 고사', exact: true});
+  assert.equal(await title.locator('br').count(), 0);
+  assert.equal(await page.getByRole('contentinfo').count(), 0);
   await page.getByRole('button', {name: 'Go', exact: true}).waitFor();
   assert.equal(await page.locator('#question-count').textContent(), `${questions.length}문항`);
   assert.equal(await page.getByRole('textbox').count(), 0);
@@ -169,7 +173,7 @@ try {
   assert.deepEqual(rows.map(row => row.attempt_no), [1, 2]);
   await preview.db.exec("update rowing_quiz.attempts set question_at = now() - interval '11 seconds' where attempt_no = 2");
   await page.goto(preview.url + '?entry=1');
-  await page.getByRole('heading', {name: 'Attention,', exact: true}).waitFor();
+  await page.getByRole('heading', {name: entryHeading, exact: true}).waitFor();
   assert.equal((await preview.db.query('select steps from rowing_quiz.attempts where attempt_no = 2')).rows[0].steps, 0);
   assert.equal(await page.getByRole('progressbar').count(), 0);
   await page.getByRole('button', {name: 'Go', exact: true}).tap();

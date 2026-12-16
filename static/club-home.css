@@ -224,32 +224,53 @@
 }
 
 .club-home > .club-quiz-event:not([hidden]) {
- display:flex;
- justify-content:space-between;
- align-items:center;
- flex-wrap:wrap;
- gap:16px 24px;
+ position:relative;
  margin:0 0 clamp(18px,2.4vw,26px);
- padding:clamp(20px,3.5vw,38px);
+ padding:0;
  border-radius:20px;
  background:linear-gradient(90deg,#09253bf5,#09253bbb 56%,#09253b48),
             var(--club-ink) url("./club/club-race.webp") center 78% / cover no-repeat;
  color:#fff;
  font-size:16px;
 }
+.club-home .club-quiz-link {
+ display:block;
+ padding:clamp(20px,3.5vw,38px);
+ border-radius:inherit;
+ color:#fff;
+ text-decoration:none;
+}
+.club-quiz-link:hover { background:#09253b24; }
+.club-quiz-link:focus-visible,.club-quiz-visibility:focus-visible { outline:2px solid #fff; outline-offset:-4px; }
 .club-home .club-quiz-event .club-kicker { margin:0 0 5px; color:#c5e8f1; font-size:14px; }
 .club-home .club-quiz-event h2 { margin:0 0 6px; color:#fff; line-height:1.3; }
 .club-quiz-event p { margin:0; }
-.club-quiz-event .primary-button { min-height:44px; padding-inline:18px; background:#fff; color:var(--club-ink); font-size:15px; }
-.club-quiz-event .primary-button:hover { background:#dbeef5; }
-.club-quiz-event .primary-button:focus-visible { outline:2px solid #fff; outline-offset:4px; }
-.club-quiz-visibility:not([hidden]) { display:grid; gap:4px; margin-top:12px; }
-.club-quiz-visibility p { color:#c5e8f1; font-size:14px; }
-.club-quiz-visibility .secondary-button { min-height:44px; padding-inline:14px; border:1px solid #c5e8f1; background:#09253b; color:#fff; font-size:14px; }
-.club-quiz-visibility .secondary-button:focus-visible { outline:2px solid #fff; outline-offset:4px; }
-.club-quiz-event .club-home-note:not([hidden]) {
- margin-top:8px;
+.club-quiz-visibility:not([hidden]) {
+ display:flex;
+ align-items:center;
+ gap:8px;
+ position:absolute;
+ top:12px;
+ right:12px;
+ min-height:44px;
  padding:6px 10px;
+ border:1px solid #c5e8f1;
+ border-radius:8px;
+ background:var(--club-ink);
+ color:#fff;
+ font:inherit;
+ font-size:13px;
+ font-weight:750;
+ cursor:pointer;
+}
+.club-quiz-switch-track { position:relative; width:34px; height:20px; border-radius:20px; background:#52697b; }
+.club-quiz-switch-track::after { content:""; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:#fff; }
+.club-quiz-visibility[aria-checked="true"] .club-quiz-switch-track { background:#00788b; }
+.club-quiz-visibility[aria-checked="true"] .club-quiz-switch-track::after { transform:translateX(14px); }
+.club-quiz-visibility:disabled { opacity:.65; cursor:wait; }
+.club-quiz-event .club-home-note:not([hidden]) {
+ margin:0 12px 12px;
+ padding:0 10px 10px;
  border-radius:7px;
  background:var(--club-ink);
  color:#fff;
@@ -257,9 +278,8 @@
 }
 @media(max-width:560px){
  .club-home > .club-quiz-event:not([hidden]) {
-  align-items:flex-start;
-  flex-direction:column;
   border-radius:18px;
   background-image:linear-gradient(110deg,#09253bee,#09253bba 65%,#09253b68),url("./club/club-race.webp");
  }
+ .club-quiz-event:has(.club-quiz-visibility:not([hidden])) .club-quiz-link { padding-top:64px; }
 }
