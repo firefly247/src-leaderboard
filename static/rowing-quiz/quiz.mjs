@@ -131,8 +131,9 @@ function showWelcome(context, intro = '') {
   }
   const actions = body.querySelector('#entry-actions');
   const message = status(intro);
+  const entryButtons = node('div', undefined, 'entry-buttons');
   actions.replaceChildren(message);
-  if (['open', 'preview'].includes(context.phase) && context.eligible && context.state !== 'expired') {
+  if (['open', 'preview'].includes(context.phase) && context.eligible) {
     const rules = node('p', context.preview
       ? '관리자 미리보기입니다. 여기서 푼 결과는 정식 이벤트 순위에 포함되지 않습니다.'
       : '이벤트 기간에는 다시 응시할 수 있습니다. 승인 회원용 순위표에는 회원별 최고 기록이 표시됩니다.', 'muted');
@@ -146,7 +147,7 @@ function showWelcome(context, intro = '') {
       message.textContent = '출발을 준비하고 있습니다…';
       try {
         preloadPhotos();
-        const data = await request('start');
+        const data = await request('go', {p_nickname: context.attemptToken ?? null});
         if (data.state === 'active') resultRevealed = false;
         render(data);
       } catch (error) {
@@ -154,7 +155,8 @@ function showWelcome(context, intro = '') {
         start.disabled = false;
       }
     });
-    actions.append(rules, start);
+    actions.append(rules);
+    entryButtons.append(start);
   } else if (context.state === 'expired') {
     message.textContent = '응시 가능 시간 10분이 지났습니다. 이번 응시는 마감되었습니다.';
     if (context.canRetry) actions.append(retryButton(context, message));
@@ -186,9 +188,14 @@ function showWelcome(context, intro = '') {
     message.textContent = context.phase === 'scheduled' ? `한국시간 ${date(context.opensAt)}에 응시가 열립니다.`
       : context.phase === 'closed' ? '이벤트 응시가 마감되었습니다.' : '연말 이벤트 일정이 확정되면 이곳에서 안내합니다.';
     if (context.phase === 'scheduled') actions.append(button('일정 새로고침', () => loadState('entry')));
-    if (context.phase === 'closed' && context.eligible) actions.append(button('응시 결과 보기', refresh));
   } else {
     actions.append(button('다시 확인', () => loadState('entry'), 'button primary'));
+  }
+  if (context.eligible) {
+    const result = button('결과 보기', () => loadState('result'));
+    result.disabled = !context.canViewResult;
+    entryButtons.append(result);
+    actions.append(entryButtons);
   }
   if (context.phase && context.phase !== 'unscheduled') actions.append(navigation(context));
   if (preview) actions.append(node('p', '로컬 미리보기 · 연습 결과만 저장됩니다.', 'muted'));
@@ -473,18 +480,9 @@ function render(data) {
 
 async function loadState(action) {
   try {
-    if (action === 'entry') {
-      // The standings response has the entry context without advancing an active attempt.
-      try {
-        showWelcome(await request('leaderboard'));
-      } catch (error) {
-        if (error.message === 'quiz_preview_required') render({phase: 'locked'});
-        else if (error.message === 'quiz_member_required') await refresh();
-        else throw error;
-      }
-      return;
-    }
-    render(await request(action));
+    const data = await request(action);
+    if (action === 'result' && data.state === 'finished') resultRevealed = true;
+    render(data);
   } catch (error) {
     if (error.code === 'PGRST202') render({phase: 'locked'});
     else showWelcome({}, errorText(error));

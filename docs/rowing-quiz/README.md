@@ -14,6 +14,7 @@
 | `supabase/migrations/20261216130000_rowing_quiz_visibility.sql` | 관리자의 회원 공개 전환 및 홈페이지 입장 권한 확인 |
 | `supabase/migrations/20261217120000_rowing_quiz_shortlist.sql` | 15문항 운영본, 검토표 순서 출제, 2~4개 보기 지원 |
 | `supabase/migrations/20261217130000_rowing_quiz_training_photos.sql` | 공용 훈련 사진 제거 |
+| `supabase/migrations/20261217140000_rowing_quiz_start_results.sql` | 시작 화면에서 새 응시와 최근 완료 결과를 각각 선택 |
 | `scripts/prepare_rowing_quiz.mjs` | 검토용 Markdown과 검증된 SQL 문항 파일 생성 |
 | `scripts/preview_rowing_quiz.mjs` | 루프백 전용 미리보기 서버와 퀴즈용 임시 DB |
 | `tests/rowing-quiz.test.js`, `tests/fixtures/rowing-quiz-db.mjs`, `scripts/test_rowing_quiz_browser.mjs` | SQL 및 브라우저 회귀 검증 |
