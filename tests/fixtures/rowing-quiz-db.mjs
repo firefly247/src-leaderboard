@@ -10,8 +10,8 @@ export const actors = {
   unlinked: '00000000-0000-0000-0000-000000000004',
 };
 
-export const sampleQuestions = Array.from({length: 30}, (_, index) => ({
-  category: index < 20 ? 'rowing' : 'club',
+export const sampleQuestions = Array.from({length: 25}, (_, index) => ({
+  category: index < 15 ? 'rowing' : 'club',
   prompt: `연습 문제 ${index + 1}번의 합은? ${index + 1} + 1`,
   choices: [0, 1, 2, 3].map(offset => String(index + 2 + offset)),
   answer: 0,
@@ -39,6 +39,9 @@ export async function quizDatabase(pgliteEntry, questions = sampleQuestions) {
   `);
   await db.exec(await readFile(new URL('../../supabase/migrations/20261206090000_rowing_quiz.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261206120000_rowing_quiz_member_entry.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261206130000_rowing_quiz_question_count.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261216120000_rowing_quiz_retake.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261216130000_rowing_quiz_visibility.sql', import.meta.url), 'utf8'));
   await db.exec(makeQuizSeed(questions));
 
   async function rpc(actor, action, {p_nickname = null, p_step = null, p_choice = null, p_page = 0} = {}) {

@@ -13,6 +13,8 @@ const {chromium} = await import(pathToFileURL(resolve(playwright)));
 const questions = questionFile
   ? JSON.parse((await readFile(questionFile, 'utf8')).replace(/^\uFEFF/, ''))
   : sampleQuestions;
+const expectedScore = Math.round((questions.length - 2) * 100 / questions.length);
+const scoreText = `${expectedScore}점`;
 const preview = await startPreview({pglite, questionFile});
 let browser;
 try {
@@ -29,6 +31,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(preview.url);
   await page.getByRole('button', {name: '응시 시작'}).waitFor();
+  assert.equal(await page.locator('#question-count').textContent(), `${questions.length}문항`);
   assert.equal(await page.getByRole('textbox').count(), 0);
   const output = '.local/rowing-quiz';
   await mkdir(output, {recursive: true});
@@ -39,6 +42,7 @@ try {
     await page.getByRole('progressbar').and(page.locator(`[aria-valuenow="${number}"]`)).waitFor();
   }
   await step(1);
+  assert.equal(await page.getByRole('progressbar').getAttribute('aria-valuemax'), String(questions.length));
   await page.waitForFunction(() => document.querySelector('.question-photo')?.naturalWidth > 0);
   assert.equal(await page.locator('.choices button').count(), 4);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -55,15 +59,36 @@ try {
   });
   await step(2);
 
-  for (let number = 2; number <= 30; number++) {
+  for (let number = 2; number <= questions.length; number++) {
     await step(number);
     const prompt = await page.locator('.question h1').textContent();
     const question = questions.find(item => item.prompt === prompt);
     const choice = number === 2 ? (question.answer + 1) % question.choices.length : question.answer;
     await page.locator('.choices button').filter({has: page.getByText(question.choices[choice], {exact: true})}).tap();
   }
+  const closing = page.getByRole('region', {name: '수고하셨습니다'});
+  await closing.waitFor();
+  assert.equal(await page.locator('.score').count(), 0);
+  assert.equal(await closing.locator(':scope > p').textContent(), '삼조클 화이팅!!');
+  assert.deepEqual(await closing.locator('figcaption').allTextContents(), ['2013', '2026']);
+  await page.waitForFunction(() => [...document.querySelectorAll('.result-photo-pair img')].every(img => img.naturalWidth > 0));
+  const images = await closing.locator('img').evaluateAll(photos => photos.map(photo => ({
+    top: photo.offsetParent.offsetTop,
+    renderedRatio: photo.clientWidth / photo.clientHeight,
+    naturalRatio: photo.naturalWidth / photo.naturalHeight,
+  })));
+  assert.ok(images[0].top < images[1].top);
+  assert.ok(images.every(image => Math.abs(image.renderedRatio - image.naturalRatio) < .01));
+  const completionReview = closing.getByRole('button', {name: '정답 보기', exact: true});
+  await completionReview.tap();
+  await closing.getByText(/부터 정답과 해설을 볼 수 있습니다/).waitFor();
+  assert.equal(await closing.locator('table').count(), 0);
+  assert.equal(await page.locator('.score').count(), 0);
+  await completionReview.tap();
+  await page.screenshot({path: output + '/mobile-completion.png', fullPage: true});
+  await closing.getByRole('button', {name: '다음', exact: true}).tap();
   await page.getByRole('heading', {name: '총점', exact:true}).waitFor();
-  assert.equal(await page.locator('.score').textContent(), '93점');
+  assert.equal(await page.locator('.score').textContent(), scoreText);
   assert.doesNotMatch(await page.locator('.result-card').textContent(), /정답|오답/);
   const feedback = await page.evaluate(() => window.questionFeedback);
   assert.ok(feedback.includes('다음 문항을 불러오는 중…'));
@@ -78,17 +103,17 @@ try {
   assert.equal(bytes.readUInt32BE(16), 1000);
   await page.getByRole('button', {name: '카카오톡 공유'}).tap();
   const shared = await page.evaluate(() => window.sharedResult);
-  assert.match(shared.text, /93점/);
+  assert.ok(shared.text.includes(scoreText));
   assert.equal(shared.files[0].type, 'image/png');
-  const kakaoPayload = await page.evaluate(async () => {
+  const kakaoPayload = await page.evaluate(async score => {
     const module = await import('/static/rowing-quiz/share.mjs');
     let payload;
     const sdk = {Share: {sendDefault(value) { payload = value; }}};
-    await module.shareResult({score: 93}, '태릉이 놓친 인재', null, sdk);
+    await module.shareResult({score}, '태릉이 놓친 인재', null, sdk);
     return payload;
-  });
+  }, expectedScore);
   assert.equal(kakaoPayload.objectType, 'feed');
-  assert.match(kakaoPayload.content.description, /93점/);
+  assert.ok(kakaoPayload.content.description.includes(scoreText));
   assert.ok(kakaoPayload.content.link.mobileWebUrl.endsWith('/static/rowing-quiz/'));
   await page.getByRole('button', {name: '이벤트 순위'}).tap();
   await page.getByText('미리보기 관리자', {exact: true}).waitFor();
@@ -96,14 +121,33 @@ try {
   await page.getByRole('button', {name: '관리자 결과'}).tap();
   await page.getByText('미리보기 관리자', {exact: true}).waitFor();
   await page.getByRole('button', {name: '모의고사로 돌아가기'}).tap();
-  await page.getByText('정답 및 해설', {exact: true}).tap();
+  await page.getByRole('button', {name: '정답 보기', exact: true}).tap();
   await page.getByText(/부터 정답과 해설을 볼 수 있습니다/).waitFor();
   await preview.db.exec("update rowing_quiz.event set closes_at = now() - interval '11 minutes'");
   await page.getByRole('button', {name: '결과 새로고침'}).tap();
-  await page.getByText('정답 및 해설', {exact: true}).tap();
-  assert.equal(await page.locator('.review li').count(), 30);
+  await page.getByRole('button', {name: '정답 보기', exact: true}).tap();
+  assert.equal(await page.locator('.review-table tbody tr').count(), questions.length);
+  assert.equal(await page.getByRole('button', {name: '다시 응시'}).count(), 0);
+  await page.getByRole('button', {name: '관리자 결과'}).tap();
+  const reset = page.getByRole('button', {name: '응시 기록 초기화'});
+  page.once('dialog', dialog => dialog.dismiss());
+  await reset.tap();
+  assert.equal(await page.getByText('미리보기 관리자', {exact: true}).count(), 1);
+  page.once('dialog', dialog => dialog.accept());
+  await reset.tap();
+  await page.getByText('응시 기록 1건을 초기화했습니다.').waitFor();
+  await preview.db.exec("update rowing_quiz.event set closes_at = now() + interval '1 day'");
+  await page.getByRole('button', {name: '모의고사로 돌아가기'}).tap();
+  await page.getByRole('button', {name: '응시 시작'}).tap();
+  await step(1);
+  await preview.db.exec("update rowing_quiz.attempts set started_at = now() - interval '11 minutes'");
+  await page.reload();
+  await page.getByRole('button', {name: '다시 응시'}).tap();
+  await step(1);
+  const {rows} = await preview.db.query('select attempt_no from rowing_quiz.attempts order by attempt_no');
+  assert.deepEqual(rows.map(row => row.attempt_no), [1, 2]);
   assert.deepEqual(errors, []);
-  console.log('375px browser: layout, photos, timeout, resume, no answer feedback, final total 93/100, PNG, sharing, rankings, admin, and review passed.');
+  console.log(`375px browser: layout, photos, timeout, resume, no answer feedback, final total ${expectedScore}/100, PNG, sharing, rankings, admin, and review passed.`);
 } finally {
   await browser?.close();
   await preview.close();

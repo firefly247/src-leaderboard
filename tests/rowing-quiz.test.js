@@ -7,31 +7,58 @@ const {runInNewContext} = require('node:vm');
 
 const pglite = process.env.ROWING_QUIZ_PGLITE;
 
-test('home event announces closure to members and opens the quiz for administrators', async () => {
+test('home event applies the server visibility setting and only shows controls to admins', async () => {
   const script = await readFile('static/rowing-quiz/home-event.js', 'utf8');
   const card = {hidden: true};
   const notice = {hidden: true};
   const open = {addEventListener(type, callback) { this[type] = callback; }};
-  const nodes = {clubQuizEvent: card, clubQuizOpen: open, clubQuizNotice: notice};
+  const toggle = {addEventListener(type, callback) { this[type] = callback; }};
+  const settings = {hidden: true};
+  const visibilityStatus = {};
+  const nodes = {clubQuizEvent: card, clubQuizOpen: open, clubQuizNotice: notice,
+    clubQuizVisibility: settings, clubQuizVisibilityStatus: visibilityStatus, clubQuizVisibilityToggle: toggle};
   const document = {
     querySelector(selector) { return nodes[selector.slice(1)]; },
     addEventListener(type, callback) { this[type] = callback; },
   };
   const visits = [];
-  runInNewContext(script, {document, URL, location: {
+  let adminOnly = true;
+  let admin = false;
+  const window = {ClubApi: {client: {async rpc(name, args) {
+    assert.equal(name, 'rowing_quiz_visibility');
+    if (args.p_admin_only !== undefined) {
+      assert.equal(admin, true);
+      adminOnly = args.p_admin_only;
+    }
+    return {data: {adminOnly, admin, canOpen: admin || !adminOnly}};
+  }}}};
+  runInNewContext(script, {document, window, URL, location: {
     href: 'https://example.com/src-leaderboard/#home', assign: path => visits.push(path.href),
   }});
-  const session = detail => document['club-auth-changed']({detail});
-  session({signedIn: true, member: {role: 'member'}});
+  const session = detail => {
+    admin = detail.member?.role === 'admin';
+    return document['club-auth-changed']({detail});
+  };
+  await session({signedIn: true, member: {role: 'member'}});
   assert.equal(card.hidden, false);
-  open.click();
+  await open.click();
   assert.match(notice.textContent, /아직 오픈 전/);
   assert.equal(notice.hidden, false);
+  assert.equal(settings.hidden, true);
   assert.deepEqual(visits, []);
-  session({signedIn: true, member: {role: 'admin'}});
-  open.click();
+  await session({signedIn: true, member: {role: 'admin'}});
+  assert.equal(settings.hidden, false);
+  assert.equal(toggle.textContent, '전체 회원에게 공개');
+  await toggle.click();
+  assert.equal(toggle.textContent, '관리자만 보기');
+  assert.equal(visibilityStatus.textContent, '현재 전체 회원 공개');
+  await session({signedIn: true, member: {role: 'member'}});
+  await open.click();
   assert.deepEqual(visits, ['https://example.com/src-leaderboard/static/rowing-quiz/']);
-  session({signedIn: false});
+  await session({signedIn: true, member: {role: 'admin'}});
+  await toggle.click();
+  await session({signedIn: false});
+  assert.equal(adminOnly, true);
   assert.equal(card.hidden, true);
   assert.equal(notice.hidden, true);
 });
@@ -41,7 +68,7 @@ test('event assets and review tooling stay separate from the answer bank', async
   const {sampleQuestions} = await import('./fixtures/rowing-quiz-db.mjs');
   const {reviewMarkdown, validateQuestions} = await import('../scripts/prepare_rowing_quiz.mjs');
   validateQuestions(sampleQuestions);
-  assert.equal(reviewMarkdown(sampleQuestions).split('\n').filter(line => /^\| \d+/.test(line)).length, 30);
+  assert.equal(reviewMarkdown(sampleQuestions).split('\n').filter(line => /^\| \d+/.test(line)).length, 25);
   for (const photo of Object.values(photos)) {
     const data = await readFile(new URL(photo.path, pathToFileURL(resolve('static/rowing-quiz/photos.mjs'))));
     assert.equal(data.subarray(8, 12).toString(), 'WEBP');
@@ -82,32 +109,34 @@ test('database controls membership, answers, expiry, ties, review release and ad
     ]);
     assert.deepEqual(first.question, repeat.question);
     assert.equal(first.step, 1);
+    assert.equal(first.questionCount, 25);
     assert.equal(first.state, 'active');
     assert.ok(first.remainingMs <= 10000 && first.remainingMs > 0);
     assert.deepEqual(Object.keys(first.question).sort(), ['category', 'choices', 'image', 'prompt']);
     assert.deepEqual((await db.query('select player_name, nickname from rowing_quiz.attempts')).rows[0],
       {player_name: '미리보기 회원', nickname: null});
-    await assert.rejects(rpc(member, 'answer', {p_step: 1, p_choice: 4}), /quiz_invalid_choice/);
+    const answer = (step, choice) => rpc(member, 'answer', {p_step: step, p_choice: choice, p_nickname: first.attemptToken});
+    await assert.rejects(answer(1, 4), /quiz_invalid_choice/);
     await assert.rejects(db.transaction(async tx => {
       await tx.exec('set local role authenticated; select answer from rowing_quiz.questions');
     }), /permission denied/);
     await assert.rejects(db.exec(makeQuizSeed(sampleQuestions)), /bank is frozen/);
     await db.exec('rollback');
-    assert.equal((await rpc(member, 'answer', {p_step: 1, p_choice: null})).step, 1);
+    assert.equal((await answer(1, null)).step, 1);
 
     await db.exec("update rowing_quiz.attempts set question_at = now() - interval '11 seconds'");
-    let result = await rpc(member, 'answer', {p_step: 1, p_choice: 0});
+    let result = await answer(1, 0);
     assert.equal(result.step, 2);
     const row = (await db.query('select choice, elapsed_ms from rowing_quiz.answers where step = 1')).rows[0];
     assert.deepEqual(row, {choice: null, elapsed_ms: 10000});
-    assert.equal((await rpc(member, 'answer', {p_step: 1, p_choice: 1})).step, 2);
-    for (let step = 2; step <= 30; step++) {
+    assert.equal((await answer(1, 1)).step, 2);
+    for (let step = 2; step <= 25; step++) {
       const question = sampleQuestions.find(q => q.prompt === result.question.prompt);
-      result = await rpc(member, 'answer', {p_step: step, p_choice: result.question.choices.indexOf(question.choices[0])});
+      result = await answer(step, result.question.choices.indexOf(question.choices[0]));
     }
     assert.equal(result.state, 'finished');
-    assert.equal(result.correct, 29);
-    assert.equal(result.score, 97);
+    assert.equal(result.correct, 24);
+    assert.equal(result.score, 96);
     assert.equal(result.rank, 1);
     assert.equal(result.review, null);
     await db.query('update rowing_quiz.attempts set nickname = $1 where user_id = $2', ['기존 닉네임', member]);
@@ -120,14 +149,15 @@ test('database controls membership, answers, expiry, ties, review release and ad
     await assert.rejects(rpc(member, 'admin'), /quiz_admin_required/);
     let entries = (await rpc(admin, 'admin')).entries;
     assert.equal(entries.length, 2);
+    assert.equal(entries.find(entry => entry.memberName === '미리보기 회원').questionCount, 25);
     assert.equal(entries.find(entry => entry.memberName === '두 번째 회원').state, 'expired');
 
     // Pin exact times to exercise rank ordering independently of wall-clock jitter.
     await db.exec([
       "update rowing_quiz.attempts set total_ms = 12000 where player_name = '미리보기 회원'",
-      "update rowing_quiz.attempts set correct = 29, steps = 30, total_ms = 11000, finished_at = now() where player_name = '두 번째 회원'",
+      "update rowing_quiz.attempts set correct = 24, steps = 25, total_ms = 11000, finished_at = now() where player_name = '두 번째 회원'",
       "insert into rowing_quiz.attempts (user_id, is_preview, player_name, question_ids, started_at, question_at, finished_at, steps, correct, total_ms) " +
-        "select gen_random_uuid(), false, '동점 회원', question_ids, now(), now(), now(), 30, 29, 11000 " +
+        "select gen_random_uuid(), false, '동점 회원', question_ids, now(), now(), now(), 25, 24, 11000 " +
         "from rowing_quiz.attempts where player_name = '미리보기 회원'",
       "update rowing_quiz.event set closes_at = now() - interval '11 minutes'",
     ].join(';'));
@@ -137,7 +167,7 @@ test('database controls membership, answers, expiry, ties, review release and ad
     assert.deepEqual(Object.keys(entries[0]).sort(), ['memberName', 'nickname', 'rank', 'score', 'totalMs']);
     result = await rpc(member, 'status');
     assert.equal(result.rank, 3);
-    assert.equal(result.review.length, 30);
+    assert.equal(result.review.length, 25);
     assert.equal(result.review[0].selected, null);
     assert.equal(result.review[1].correct, true);
     assert.equal(result.review[1].selected, result.review[1].answer);
@@ -155,14 +185,98 @@ test('administrator preview answers and scores stay outside the later public eve
     const start = await rpc(actors.admin, 'start');
     assert.equal(start.phase, 'preview');
     assert.equal(start.step, 1);
-    assert.equal((await rpc(actors.admin, 'answer', {p_step: 1, p_choice: 0})).step, 2);
+    assert.equal((await rpc(actors.admin, 'answer', {p_step: 1, p_choice: 0, p_nickname: start.attemptToken})).step, 2);
     assert.equal((await rpc(actors.admin, 'admin')).entries.length, 1);
     await db.exec("update rowing_quiz.event set admin_only = false, opens_at = now() - interval '1 hour', closes_at = now() + interval '1 hour'");
     assert.equal((await rpc(actors.admin, 'admin')).entries.length, 0);
     const live = await rpc(actors.admin, 'start');
     assert.equal(live.phase, 'open');
     assert.equal(live.step, 1);
-    assert.equal((await rpc(actors.admin, 'answer', {p_step: 1, p_choice: 0})).step, 2);
+    assert.equal((await rpc(actors.admin, 'answer', {p_step: 1, p_choice: 0, p_nickname: live.attemptToken})).step, 2);
+  } finally {
+    await db.close();
+  }
+});
+
+test('retakes preserve earlier results and administrator reset only clears the current mode', {
+  skip: !pglite && 'Set ROWING_QUIZ_PGLITE to the path to @electric-sql/pglite dist/index.js',
+}, async () => {
+  const {actors, quizDatabase} = await import('./fixtures/rowing-quiz-db.mjs');
+  const {db, rpc} = await quizDatabase(pglite);
+  try {
+    const {admin, member} = actors;
+    const preview = await rpc(admin, 'start');
+    await rpc(admin, 'answer', {p_step: 1, p_choice: 0, p_nickname: preview.attemptToken});
+    await db.exec("update rowing_quiz.event set admin_only = false, opens_at = now() - interval '1 hour', closes_at = now() + interval '1 hour'");
+    const first = await rpc(member, 'start');
+    await rpc(member, 'answer', {p_step: 1, p_choice: 0, p_nickname: first.attemptToken});
+    await db.exec("update rowing_quiz.attempts set steps = 25, correct = 23, total_ms = 10000, finished_at = now() where not is_preview");
+    const [second, repeat] = await Promise.all([
+      rpc(member, 'retry', {p_nickname: first.attemptToken}),
+      rpc(member, 'retry', {p_nickname: first.attemptToken}),
+    ]);
+    assert.equal(second.attemptNumber, 2);
+    assert.equal(second.step, 1);
+    assert.equal(second.attemptToken, repeat.attemptToken);
+    assert.notEqual(second.attemptToken, first.attemptToken);
+    assert.equal((await rpc(member, 'answer', {p_step: 1, p_choice: 0, p_nickname: first.attemptToken})).step, 1);
+    assert.equal((await rpc(member, 'answer', {p_step: 1, p_choice: 0, p_nickname: second.attemptToken})).step, 2);
+    await db.exec("update rowing_quiz.attempts set steps = 25, correct = 22, total_ms = 9000, finished_at = now() where attempt_no = 2");
+    assert.equal((await rpc(member, 'status')).score, 88);
+    assert.deepEqual((await rpc(member, 'leaderboard')).entries.map(entry => entry.score), [92]);
+    assert.equal((await rpc(admin, 'admin')).entries.length, 2);
+    await assert.rejects(rpc(member, 'reset'), /quiz_admin_required/);
+
+    assert.equal((await rpc(admin, 'reset')).resetCount, 2);
+    assert.equal((await rpc(member, 'status')).state, 'ready');
+    assert.deepEqual((await db.query('select is_preview, attempt_no from rowing_quiz.answers')).rows,
+      [{is_preview: true, attempt_no: 1}]);
+    const fresh = await rpc(member, 'start');
+    assert.equal(fresh.attemptNumber, 1);
+    assert.notEqual(fresh.attemptToken, first.attemptToken);
+    assert.equal((await rpc(member, 'answer', {p_step: 1, p_choice: 0, p_nickname: first.attemptToken})).step, 1);
+  } finally {
+    await db.close();
+  }
+});
+
+test('quiz visibility is writable only by admins and controls authenticated member access', {
+  skip: !pglite && 'Set ROWING_QUIZ_PGLITE to the path to @electric-sql/pglite dist/index.js',
+}, async () => {
+  const {actors, quizDatabase} = await import('./fixtures/rowing-quiz-db.mjs');
+  const {db, rpc} = await quizDatabase(pglite);
+  const {admin, member, unlinked} = actors;
+  const visibility = (actor, adminOnly = null) => db.transaction(async tx => {
+    await tx.exec(actor ? 'set local role authenticated' : 'set local role anon');
+    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [actor ?? '']);
+    const {rows} = await tx.query('select public.rowing_quiz_visibility($1) as result', [adminOnly]);
+    return rows[0].result;
+  });
+
+  try {
+    await assert.rejects(visibility(null), /permission denied/);
+    assert.deepEqual(await visibility(member), {adminOnly: true, admin: false, canOpen: false});
+    await assert.rejects(visibility(member, false), /quiz_admin_required/);
+    const preview = await rpc(admin, 'start');
+    assert.equal(preview.phase, 'preview');
+
+    assert.deepEqual(await visibility(admin, false), {adminOnly: false, admin: true, canOpen: true});
+    assert.equal((await visibility(unlinked)).canOpen, false);
+    assert.equal((await visibility(member)).canOpen, true);
+    assert.equal((await rpc(member, 'status')).phase, 'open');
+    assert.equal((await rpc(member, 'start')).state, 'active');
+    assert.equal((await db.query('select isfinite(closes_at) as has_deadline from rowing_quiz.event')).rows[0].has_deadline, false);
+
+    await visibility(admin, true);
+    assert.equal((await rpc(member, 'status')).phase, 'locked');
+    await assert.rejects(rpc(member, 'answer'), /quiz_preview_required/);
+    assert.equal((await rpc(admin, 'status')).attemptToken, preview.attemptToken);
+    await db.exec("update rowing_quiz.event set closes_at = '2030-12-31 14:00:00+00'");
+    const before = (await db.query('select closes_at::text as deadline from rowing_quiz.event')).rows[0].deadline;
+    await visibility(admin, false);
+    const after = (await db.query('select closes_at::text as deadline from rowing_quiz.event')).rows[0].deadline;
+    assert.equal(after, before);
+    assert.equal((await rpc(member, 'status')).state, 'active');
   } finally {
     await db.close();
   }

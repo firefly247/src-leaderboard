@@ -243,6 +243,10 @@
 .club-quiz-event .primary-button { min-height:44px; padding-inline:18px; background:#fff; color:var(--club-ink); font-size:15px; }
 .club-quiz-event .primary-button:hover { background:#dbeef5; }
 .club-quiz-event .primary-button:focus-visible { outline:2px solid #fff; outline-offset:4px; }
+.club-quiz-visibility:not([hidden]) { display:grid; gap:4px; margin-top:12px; }
+.club-quiz-visibility p { color:#c5e8f1; font-size:14px; }
+.club-quiz-visibility .secondary-button { min-height:44px; padding-inline:14px; border:1px solid #c5e8f1; background:#09253b; color:#fff; font-size:14px; }
+.club-quiz-visibility .secondary-button:focus-visible { outline:2px solid #fff; outline-offset:4px; }
 .club-quiz-event .club-home-note:not([hidden]) {
  margin-top:8px;
  padding:6px 10px;

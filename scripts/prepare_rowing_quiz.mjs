@@ -5,10 +5,10 @@ import {pathToFileURL} from 'node:url';
 import {photos} from '../static/rowing-quiz/photos.mjs';
 
 export function validateQuestions(questions) {
-  assert.equal(questions.length, 30, 'Expected 30 questions');
-  assert.equal(questions.filter(q => q.category === 'rowing').length, 20, 'Expected 20 rowing questions');
+  assert.equal(questions.length, 25, 'Expected 25 questions');
+  assert.equal(questions.filter(q => q.category === 'rowing').length, 15, 'Expected 15 rowing questions');
   assert.equal(questions.filter(q => q.category === 'club').length, 10, 'Expected 10 club questions');
-  assert.equal(new Set(questions.map(q => q.prompt)).size, 30, 'Duplicate question');
+  assert.equal(new Set(questions.map(q => q.prompt)).size, questions.length, 'Duplicate question');
   const validText = text => typeof text === 'string' && text.trim().length > 0;
   for (const [index, question] of questions.entries()) {
     const label = `Question ${index + 1}`;
@@ -61,7 +61,7 @@ export function reviewMarkdown(questions) {
   return [
     '# 2026 삼성조정클럽 조정력 모의고사 검토표',
     '',
-    '운영진 검토용입니다. 조정 전문지식 20문항과 클럽 상식 10문항입니다. 실제 응시 화면에서는 문항과 선택지 순서가 섞입니다.',
+    '운영진 검토용입니다. 조정 전문지식 15문항과 클럽 상식 10문항입니다. 실제 응시 화면에서는 문항과 선택지 순서가 섞입니다.',
     '',
     '| 번호 | 구분 | 난이도 | 문제 | 선택지 | 정답 | 해설 | 근거 | 사진 출처 및 권리 |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
@@ -76,5 +76,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const directory = dirname(file);
   await writeFile(join(directory, 'seed.sql'), makeQuizSeed(questions));
   await writeFile(join(directory, 'question-review.md'), reviewMarkdown(questions));
-  console.log('Generated seed.sql and question-review.md from 30 validated questions.');
+  console.log(`Generated seed.sql and question-review.md from ${questions.length} validated questions.`);
 }

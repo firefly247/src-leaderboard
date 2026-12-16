@@ -84,12 +84,24 @@ main { padding-block: 18px 28px; min-height: 70vh; }
 .rank-badge { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 6px; background: #26475c; font-weight: 800; }
 .result .actions .button { flex: 1 0 auto; }
 .review { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; }
-.review summary { font-weight: 800; }
+.review summary { width: 100%; cursor: pointer; }
+.review summary::-webkit-details-marker { display: none; }
 .review p { margin-block: 6px; }
-.review ol { padding-left: 23px; }
-.review li { margin: 14px 0; }
-.review h3 { font-size: 1rem; }
-.review a + a { margin-left: 10px; }
+.review-scroll { overflow-x: auto; margin-top: 12px; }
+.review-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: .875rem; }
+.review-table th, .review-table td { padding: 8px 10px; vertical-align: top; text-align: left; border: 1px solid var(--line); }
+.review-table thead { background: #edf5f7; }
+.review-table td p { margin: 0; }
+.review-table a { white-space: nowrap; }
+.result-closing { background: var(--ink); color: #fff; text-align: center; }
+.result-photo-pair { display: grid; gap: 4px; overflow: hidden; border-radius: 12px; }
+.result-photo-pair figure { position: relative; margin: 0; }
+.result-photo-pair img { display: block; width: 100%; height: auto; }
+.result-photo-pair figcaption { position: absolute; inset: 10px auto auto 10px; padding: 3px 10px; border-radius: 6px; background: var(--ink); color: #fff; font-size: .875rem; font-weight: 800; }
+.result-closing > p { margin: 2px 0 16px; color: var(--accent); font-size: clamp(1.5rem, 6vw, 2.25rem); font-weight: 900; }
+.result-closing > .button { width: 100%; margin-top: 14px; }
+.result-closing .review { margin-top: 8px; padding: 0; border: 0; }
+.result-closing .review[open] { padding: 8px; border-radius: 12px; background: #fff; color: var(--ink); }
 .correct { color: #146333; }
 .incorrect { color: #8e240c; }
 .rank-list { display: grid; gap: 8px; list-style: none; padding: 0; margin-bottom: 14px; }
@@ -97,6 +109,11 @@ main { padding-block: 18px 28px; min-height: 70vh; }
 .rank-list li:has(span:last-child:nth-child(4):not(.muted)) { grid-template-columns: minmax(0, 1fr); }
 .placing { color: var(--blue); font-weight: 800; }
 .listing > .button:last-child { margin-top: 8px; }
+.reset-button { color: #8e240c; margin-right: 8px; }
+
+@media (min-width: 600px) {
+  .result-photo-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+}
 
 @media (min-width: 760px) {
   main { padding-top: 38px; }
