@@ -70,6 +70,7 @@ main { padding-block: 18px 28px; min-height: 70vh; }
 .time-track { height: 3px; }
 .time-fill { height: 100%; background: #00788b; transform-origin: left; }
 .question-photo { display: block; width: 100%; height: clamp(102px, 23vw, 165px); border-radius: 10px; background: #e3edf4; object-fit: cover; }
+.question-photo-full { object-fit: contain; }
 .question h1 { margin: 12px 0; font-size: clamp(1.25rem, 4.7vw, 1.75rem); line-height: 1.33; letter-spacing: -.038em; overflow-wrap: anywhere; word-break: keep-all; }
 .choices { display: grid; gap: 7px; }
 .choice { width: 100%; justify-content: start; text-align: left; min-height: 46px; }

@@ -73,7 +73,7 @@ test('event assets and review tooling stay separate from the answer bank', async
     const data = await readFile(new URL(photo.path, pathToFileURL(resolve('static/rowing-quiz/photos.mjs'))));
     assert.equal(data.subarray(8, 12).toString(), 'WEBP');
     assert.ok(data.length < 100 * 1024);
-    assert.equal(new URL(photo.source).protocol, 'https:');
+    if (photo.source) assert.equal(new URL(photo.source).protocol, 'https:');
   }
   const script = await readFile('static/rowing-quiz/quiz.mjs', 'utf8');
   assert.doesNotMatch(script, /questions\.json|seed\.sql/);

@@ -1,4 +1,4 @@
-import {photos} from './photos.mjs';
+import {photos} from './photos.mjs?v=20261217-01';
 import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs?v=20261206-02';
 
 const legacyQuestionCount = 30;
@@ -218,6 +218,7 @@ function showQuestion(data) {
   const photo = photos[question.image];
   if (photo) {
     const image = node('img', undefined, 'question-photo');
+    if (photo.contain) image.classList.add('question-photo-full');
     image.alt = photo.alt;
     image.decoding = 'async';
     image.addEventListener('error', () => { image.hidden = true; }, {once: true});
@@ -478,12 +479,14 @@ async function refresh() {
 
 async function init() {
   for (const photo of Object.values(photos)) {
-    const item = node('li');
-    const link = node('a', photo.credit);
-    link.href = photo.source;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    item.append(link, ' · ' + photo.rights);
+    const item = node('li', photo.credit + ' · ' + photo.rights);
+    if (photo.source) {
+      const link = node('a', photo.credit);
+      link.href = photo.source;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      item.replaceChildren(link, ' · ' + photo.rights);
+    }
     document.querySelector('#photo-credits').append(item);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick?.(); });

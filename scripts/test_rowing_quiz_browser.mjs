@@ -63,6 +63,8 @@ try {
     await step(number);
     const prompt = await page.locator('.question h1').textContent();
     const question = questions.find(item => item.prompt === prompt);
+    if (questions.length === 15) assert.equal(prompt, questions[number - 1].prompt);
+    assert.equal(await page.locator('.choices button').count(), question.choices.length);
     const choice = number === 2 ? (question.answer + 1) % question.choices.length : question.answer;
     await page.locator('.choices button').filter({has: page.getByText(question.choices[choice], {exact: true})}).tap();
   }

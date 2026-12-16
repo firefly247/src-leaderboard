@@ -12,13 +12,14 @@
 | `supabase/migrations/20261206130000_rowing_quiz_question_count.sql` | 25문항 지원, 응시별 문항 수로 진행률과 점수 산정 |
 | `supabase/migrations/20261216120000_rowing_quiz_retake.sql` | 재응시, 회원별 최고 기록 순위, 관리자 초기화 |
 | `supabase/migrations/20261216130000_rowing_quiz_visibility.sql` | 관리자의 회원 공개 전환 및 홈페이지 입장 권한 확인 |
+| `supabase/migrations/20261217120000_rowing_quiz_shortlist.sql` | 15문항 운영본, 검토표 순서 출제, 2~4개 보기 지원 |
 | `scripts/prepare_rowing_quiz.mjs` | 검토용 Markdown과 검증된 SQL 문항 파일 생성 |
 | `scripts/preview_rowing_quiz.mjs` | 루프백 전용 미리보기 서버와 퀴즈용 임시 DB |
 | `tests/rowing-quiz.test.js`, `tests/fixtures/rowing-quiz-db.mjs`, `scripts/test_rowing_quiz_browser.mjs` | SQL 및 브라우저 회귀 검증 |
 
 ## 검토 자료와 로컬 실행
 
-공개 저장소에는 연습용 문항으로 테스트하는 코드가 있습니다. 실제 25문항은 `.local/rowing-quiz/questions.json`, 전체 검토표는 `.local/rowing-quiz/question-review.md`에 있습니다. 이 파일들과 `seed.sql`은 운영진 검토 자료로 취급합니다.
+공개 저장소에는 연습용 문항으로 테스트하는 코드가 있습니다. 실제 15문항과 SQL은 `.local/rowing-quiz/shortlist/`에, 사진이 포함된 검토표는 `.local/rowing-quiz/question-review-shortlist.md`에 있습니다. 이 파일들은 운영진 검토 자료로 취급합니다.
 
 검토표에는 원문, 네 선택지, 정답, 해설, 난이도, 근거 링크, 사진 출처와 권리가 함께 표시됩니다. 클럽 문항은 홈페이지의 창단·훈련·연혁과 저장소 대회 기록을 대조했습니다. 클럽 사진은 같은 홈페이지에서 쓰는 기존 사진이며, 별도의 공개 라이선스 표기는 확인되지 않았습니다. 추가 사진은 Wikimedia Commons의 퍼블릭 도메인 또는 CC0 파일을 900×640 이내의 WebP로 변환했습니다. 각 사진의 크기는 100 KiB 미만입니다.
 
@@ -51,7 +52,7 @@ node scripts/test_rowing_quiz_browser.mjs $env:ROWING_QUIZ_PGLITE <Playwright-in
 
 ### 설치 및 정식 이벤트 전환
 
-1. 확인할 Supabase 환경에 미적용 퀴즈 migration을 순서대로 적용합니다. 운영 문항은 검토가 끝난 `.local/rowing-quiz/seed.sql`을 DB 소유자 권한으로 실행해 넣습니다. 기존 응시 기록이 있는 환경에서는 시드 변경이 차단됩니다.
+1. 확인할 Supabase 환경에 미적용 퀴즈 migration을 순서대로 적용합니다. 운영 문항은 검토가 끝난 `.local/rowing-quiz/shortlist/seed.sql`을 DB 소유자 권한으로 실행해 넣습니다. 기존 응시 기록이 있는 환경에서는 시드 변경이 차단됩니다.
 2. Supabase Auth의 리디렉션 허용 목록에 배포할 퀴즈의 정확한 주소를 추가합니다. 운영 주소는 `https://firefly247.github.io/src-leaderboard/static/rowing-quiz/`입니다. 정식 회원과 관리자 계정으로 별도 환경에서 OAuth와 결과 조회를 확인합니다.
 3. 직접 카카오톡 공유에는 `static/rowing-quiz/config.js`의 `kakaoShareKey`에 앱의 **공개 JavaScript 키**를 지정합니다. 카카오 개발자 콘솔의 JavaScript SDK 도메인과 제품 링크 웹 도메인으로 배포 호스트를 등록합니다. 키가 비어 있으면 휴대전화 공유 메뉴를 열며, 메뉴를 사용할 수 없으면 카카오톡에 붙여 넣을 공유 문구와 링크를 복사합니다. 직접 공유 템플릿은 점수·등급·이벤트 링크를 전송하며, 결과 PNG는 저장하거나 지원되는 휴대전화 공유 메뉴에서 첨부할 수 있습니다. [카카오톡 공유 설정 안내](https://developers.kakao.com/docs/ko/tutorial/js-share)
 4. 정식 오픈 시에는 홈페이지 안내 버튼의 관리자 전용 조건을 해제하고, 아래 예시의 시각을 확정된 한국시간으로 바꿔 적용합니다. 기본값인 `admin_only = true`에서는 일정 없이 관리자 미리보기가 가능합니다.
