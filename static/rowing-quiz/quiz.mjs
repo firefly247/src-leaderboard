@@ -378,7 +378,7 @@ function showCompletion(data) {
   body.setAttribute('aria-labelledby', heading.id);
   const photoPair = node('div', undefined, 'result-photo-pair');
   for (const [year, file, description, height] of [
-    ['2013', 'club-past.webp', '건물 앞에서 오어를 들고 선 삼성조정클럽 회원들', 683],
+    ['2013', 'club-past.webp?v=2', '건물 앞에서 오어를 들고 선 삼성조정클럽 회원들', 674],
     ['2026', 'club-present.webp?v=2', '시상대에서 현수막을 들고 기념 촬영한 삼성조정클럽 회원들', 636],
   ]) {
     const figure = node('figure');
