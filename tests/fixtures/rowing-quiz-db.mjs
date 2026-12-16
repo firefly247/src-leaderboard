@@ -45,6 +45,7 @@ export async function quizDatabase(pgliteEntry, questions = sampleQuestions) {
   await db.exec(await readFile(new URL('../../supabase/migrations/20261217120000_rowing_quiz_shortlist.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261217130000_rowing_quiz_training_photos.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261217140000_rowing_quiz_start_results.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261217150000_rowing_quiz_restart.sql', import.meta.url), 'utf8'));
   await db.exec(makeQuizSeed(questions));
 
   async function rpc(actor, action, {p_nickname = null, p_step = null, p_choice = null, p_page = 0} = {}) {

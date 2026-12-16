@@ -193,13 +193,24 @@ try {
   await step(1);
   const {rows} = await preview.db.query('select attempt_no from rowing_quiz.attempts order by attempt_no');
   assert.deepEqual(rows.map(row => row.attempt_no), [1, 2]);
+  await page.locator('.choices button').first().tap();
+  await step(2);
   await preview.db.exec("update rowing_quiz.attempts set question_at = now() - interval '11 seconds' where attempt_no = 2");
   await page.goto(preview.url + '?entry=1');
   await page.getByRole('heading', {name: entryHeading, exact: true}).waitFor();
-  assert.equal((await preview.db.query('select steps from rowing_quiz.attempts where attempt_no = 2')).rows[0].steps, 0);
+  assert.equal((await preview.db.query('select steps from rowing_quiz.attempts where attempt_no = 2')).rows[0].steps, 1);
   assert.equal(await page.getByRole('progressbar').count(), 0);
   await page.getByRole('button', {name: 'Go', exact: true}).tap();
-  await step(2);
+  await step(1);
+  const restart = await preview.db.query(`select attempt_no, steps, abandoned_at is not null as abandoned
+    from rowing_quiz.attempts where attempt_no >= 2 order by attempt_no`);
+  assert.deepEqual(restart.rows, [
+    {attempt_no: 2, steps: 1, abandoned: true},
+    {attempt_no: 3, steps: 0, abandoned: false},
+  ]);
+  await page.goto(preview.url + '?entry=1');
+  await page.getByRole('button', {name: '응시 이력', exact: true}).tap();
+  await page.getByText(/2차 · 중단/).waitFor();
   assert.deepEqual(errors, []);
   console.log(`375px browser: layout, photos, timeout, resume, no answer feedback, final total ${expectedScore}/100, PNG, sharing, rankings, admin, and review passed.`);
 } finally {

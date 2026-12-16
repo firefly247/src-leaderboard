@@ -237,6 +237,16 @@ test('retakes preserve earlier results and administrator reset only clears the c
     assert.equal(fresh.attemptNumber, 1);
     assert.notEqual(fresh.attemptToken, first.attemptToken);
     assert.equal((await rpc(member, 'answer', {p_step: 1, p_choice: 0, p_nickname: first.attemptToken})).step, 1);
+    assert.equal((await rpc(member, 'answer', {p_step: 1, p_choice: 0, p_nickname: fresh.attemptToken})).step, 2);
+    const [restart, duplicate] = await Promise.all([
+      rpc(member, 'go', {p_nickname: fresh.attemptToken}),
+      rpc(member, 'go', {p_nickname: fresh.attemptToken}),
+    ]);
+    assert.equal(restart.step, 1);
+    assert.equal(restart.attemptNumber, 2);
+    assert.equal(restart.attemptToken, duplicate.attemptToken);
+    assert.equal((await rpc(member, 'answer', {p_step: 1, p_choice: 0, p_nickname: fresh.attemptToken})).step, 1);
+    assert.deepEqual((await rpc(admin, 'admin')).entries.map(entry => entry.state), ['active', 'abandoned']);
   } finally {
     await db.close();
   }

@@ -424,7 +424,7 @@ function showList(admin, page = 0, notice = '') {
     for (const entry of data.entries.slice(0, pageSize)) {
       const item = node('li');
       if (admin) {
-        const state = {finished: '완료', active: '진행 중', expired: '시간 만료'}[entry.state];
+        const state = {finished: '완료', active: '진행 중', expired: '시간 만료', abandoned: '중단'}[entry.state];
         item.append(node('strong', entry.memberName),
           node('span', `${entry.attemptNumber ?? 1}차 · ${state} · ${entry.steps}/${entry.questionCount ?? legacyQuestionCount}문항 · ${entry.correct}개 정답`),
           node('span', entry.score == null ? seconds(entry.totalMs) : `${entry.score}점 · ${seconds(entry.totalMs)}`),
