@@ -36,6 +36,11 @@ try {
   assert.equal(await title.locator('br').count(), 0);
   assert.equal(await page.getByRole('contentinfo').count(), 0);
   await page.getByRole('button', {name: 'Go', exact: true}).waitFor();
+  const entryButtons = page.locator('.entry-buttons .button');
+  assert.deepEqual(await entryButtons.allTextContents(), ['Go', '결과 보기', '순위 보기', '응시 이력']);
+  assert.equal(await entryButtons.evaluateAll(buttons => buttons.every((button, index) =>
+    button.offsetWidth === button.parentElement.clientWidth &&
+    (index === 0 || button.offsetTop > buttons[index - 1].offsetTop))), true);
   assert.equal(await page.getByRole('button', {name: '결과 보기', exact: true}).isDisabled(), true);
   assert.equal((await page.locator('.hero').boundingBox()).height, 148);
   assert.equal(await page.locator('#question-count').textContent(), `${questions.length}문항`);
@@ -142,10 +147,10 @@ try {
   assert.equal(kakaoPayload.objectType, 'feed');
   assert.ok(kakaoPayload.content.description.includes(scoreText));
   assert.ok(kakaoPayload.content.link.mobileWebUrl.endsWith('/static/rowing-quiz/'));
-  await page.getByRole('button', {name: '이벤트 순위'}).tap();
+  await page.getByRole('button', {name: '순위 보기', exact: true}).tap();
   await page.getByText('미리보기 관리자', {exact: true}).waitFor();
   await page.getByRole('button', {name: '조정력 고사로 돌아가기'}).tap();
-  await page.getByRole('button', {name: '관리자 결과'}).tap();
+  await page.getByRole('button', {name: '응시 이력', exact: true}).tap();
   await page.getByText('미리보기 관리자', {exact: true}).waitFor();
   await page.getByRole('button', {name: '조정력 고사로 돌아가기'}).tap();
   await page.getByRole('button', {name: '정답 보기', exact: true}).tap();
@@ -171,7 +176,7 @@ try {
   await showResult.tap();
   await page.getByRole('heading', {name: '총점', exact: true}).waitFor();
   assert.equal(await page.locator('.score').textContent(), scoreText);
-  await page.getByRole('button', {name: '관리자 결과'}).tap();
+  await page.getByRole('button', {name: '응시 이력', exact: true}).tap();
   const reset = page.getByRole('button', {name: '응시 기록 초기화'});
   page.once('dialog', dialog => dialog.dismiss());
   await reset.tap();

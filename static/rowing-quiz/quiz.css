@@ -47,7 +47,7 @@ main { padding-block: 18px 28px; min-height: 70vh; }
 .rules strong { margin-right: 3px; color: var(--blue); font-variant-numeric: tabular-nums; }
 #entry-rules { margin-top: 12px; }
 #entry-actions > .button { width: 100%; margin-top: 10px; }
-.entry-buttons { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px; }
+.entry-buttons { display: grid; gap: 8px; margin-top: 10px; }
 .button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 9px 13px; border: 1px solid #c5d4df; border-radius: 10px; background: #fff; color: var(--ink); text-align: center; text-decoration: none; font-weight: 750; line-height: 1.3; }
 .button:hover:not(:disabled) { border-color: var(--blue); background: #f1f5ff; }
 .button.primary { border-color: var(--blue); background: var(--blue); color: #fff; }

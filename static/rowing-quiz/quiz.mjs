@@ -89,13 +89,11 @@ function errorText(error) {
   return errors[error?.message] || '연결을 확인한 뒤 다시 시도해 주세요.';
 }
 
-function navigation(context) {
-  if (!context.eligible && !context.admin) return document.createDocumentFragment();
-  const nav = node('nav', undefined, 'actions secondary-actions');
-  nav.setAttribute('aria-label', '이벤트 메뉴');
-  if (context.eligible) nav.append(button('이벤트 순위', () => showList(false)));
-  if (context.admin) nav.append(button('관리자 결과', () => showList(true)));
-  return nav;
+function eventListButtons(context) {
+  const buttons = [];
+  if (context.eligible) buttons.push(button('순위 보기', () => showList(false)));
+  if (context.admin) buttons.push(button('응시 이력', () => showList(true)));
+  return buttons;
 }
 
 function preloadPhotos() {
@@ -195,9 +193,9 @@ function showWelcome(context, intro = '') {
     const result = button('결과 보기', () => loadState('result'));
     result.disabled = !context.canViewResult;
     entryButtons.append(result);
-    actions.append(entryButtons);
   }
-  if (context.phase && context.phase !== 'unscheduled') actions.append(navigation(context));
+  if (context.phase && context.phase !== 'unscheduled') entryButtons.append(...eventListButtons(context));
+  if (entryButtons.childElementCount) actions.append(entryButtons);
   if (preview) actions.append(node('p', '로컬 미리보기 · 연습 결과만 저장됩니다.', 'muted'));
   mount('welcome', body, body.querySelector('h2'));
 }
@@ -328,7 +326,10 @@ function showResult(data) {
   actions.append(save, share);
   if (data.canRetry) actions.append(retryButton(data, message));
   body.prepend(card);
-  body.append(actions, message, navigation(data));
+  const navigation = node('nav', undefined, 'actions secondary-actions');
+  navigation.setAttribute('aria-label', '이벤트 메뉴');
+  navigation.append(...eventListButtons(data));
+  body.append(actions, message, navigation);
   body.append(answerReview(data));
   mount('result', body, heading);
 }
@@ -412,7 +413,7 @@ function showCompletion(data) {
 
 function showList(admin, page = 0, notice = '') {
   const view = admin ? 'admin' : 'leaderboard';
-  const {body, heading} = section(admin ? '관리자 결과' : '이벤트 순위', 'listing');
+  const {body, heading} = section(admin ? '응시 이력' : '이벤트 순위', 'listing');
   const message = status('결과를 불러오는 중…');
   const back = button('조정력 고사로 돌아가기', refresh);
   body.append(message, back);
