@@ -1,4 +1,4 @@
-# 2026 삼성조정클럽 조정력 모의고사
+# 2026 삼성조정클럽 조정력 고사
 
 이벤트 주소는 배포 후 클럽 사이트의 `/src-leaderboard/static/rowing-quiz/`입니다. 기존 GitHub Pages 워크플로가 `static/`을 복사합니다. 퀴즈는 클럽 페이지와 동일한 Supabase SDK, 공개 키, 카카오 세션, 승인 회원 및 관리자 역할을 사용합니다.
 

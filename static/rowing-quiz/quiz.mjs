@@ -1,5 +1,5 @@
 import {photos} from './photos.mjs?v=20261217-01';
-import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs?v=20261206-02';
+import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs?v=20261217-02';
 
 const legacyQuestionCount = 30;
 const duration = 10_000;
@@ -137,7 +137,7 @@ function showWelcome(context, intro = '') {
       ? '관리자 미리보기입니다. 여기서 푼 결과는 정식 이벤트 순위에 포함되지 않습니다.'
       : '이벤트 기간에는 다시 응시할 수 있습니다. 승인 회원용 순위표에는 회원별 최고 기록이 표시됩니다.', 'muted');
     rules.id = 'entry-rules';
-    const start = button('응시 시작', null, 'button primary');
+    const start = button('Go', null, 'button primary');
     start.setAttribute('aria-describedby', rules.id);
     start.addEventListener('focus', preloadPhotos, {once: true});
     start.addEventListener('click', async () => {
@@ -404,7 +404,7 @@ function showList(admin, page = 0, notice = '') {
   const view = admin ? 'admin' : 'leaderboard';
   const {body, heading} = section(admin ? '관리자 결과' : '이벤트 순위', 'listing');
   const message = status('결과를 불러오는 중…');
-  const back = button('모의고사로 돌아가기', refresh);
+  const back = button('조정력 고사로 돌아가기', refresh);
   body.append(message, back);
   mount(view, body, heading);
   request(view, {p_page: page}).then(data => {

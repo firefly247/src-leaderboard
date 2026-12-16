@@ -30,13 +30,14 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(preview.url);
-  await page.getByRole('button', {name: '응시 시작'}).waitFor();
+  await page.getByRole('heading', {name: 'Attention,', exact: true}).waitFor();
+  await page.getByRole('button', {name: 'Go', exact: true}).waitFor();
   assert.equal(await page.locator('#question-count').textContent(), `${questions.length}문항`);
   assert.equal(await page.getByRole('textbox').count(), 0);
   const output = '.local/rowing-quiz';
   await mkdir(output, {recursive: true});
   await page.screenshot({path: output + '/mobile-start.png', fullPage: true});
-  await page.getByRole('button', {name: '응시 시작'}).tap();
+  await page.getByRole('button', {name: 'Go', exact: true}).tap();
 
   async function step(number) {
     await page.getByRole('progressbar').and(page.locator(`[aria-valuenow="${number}"]`)).waitFor();
@@ -119,10 +120,10 @@ try {
   assert.ok(kakaoPayload.content.link.mobileWebUrl.endsWith('/static/rowing-quiz/'));
   await page.getByRole('button', {name: '이벤트 순위'}).tap();
   await page.getByText('미리보기 관리자', {exact: true}).waitFor();
-  await page.getByRole('button', {name: '모의고사로 돌아가기'}).tap();
+  await page.getByRole('button', {name: '조정력 고사로 돌아가기'}).tap();
   await page.getByRole('button', {name: '관리자 결과'}).tap();
   await page.getByText('미리보기 관리자', {exact: true}).waitFor();
-  await page.getByRole('button', {name: '모의고사로 돌아가기'}).tap();
+  await page.getByRole('button', {name: '조정력 고사로 돌아가기'}).tap();
   await page.getByRole('button', {name: '정답 보기', exact: true}).tap();
   await page.getByText(/부터 정답과 해설을 볼 수 있습니다/).waitFor();
   await preview.db.exec("update rowing_quiz.event set closes_at = now() - interval '11 minutes'");
@@ -139,8 +140,8 @@ try {
   await reset.tap();
   await page.getByText('응시 기록 1건을 초기화했습니다.').waitFor();
   await preview.db.exec("update rowing_quiz.event set closes_at = now() + interval '1 day'");
-  await page.getByRole('button', {name: '모의고사로 돌아가기'}).tap();
-  await page.getByRole('button', {name: '응시 시작'}).tap();
+  await page.getByRole('button', {name: '조정력 고사로 돌아가기'}).tap();
+  await page.getByRole('button', {name: 'Go', exact: true}).tap();
   await step(1);
   await preview.db.exec("update rowing_quiz.attempts set started_at = now() - interval '11 minutes'");
   await page.reload();

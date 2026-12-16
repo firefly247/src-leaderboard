@@ -1,4 +1,4 @@
-const title = '2026 삼성조정클럽 조정력 모의고사';
+const title = '2026 삼성조정클럽 조정력 고사';
 const fileName = 'samsung-rowing-quiz-2026.png';
 const eventUrl = 'https://firefly247.github.io/src-leaderboard/static/rowing-quiz/';
 let kakaoLoading;
@@ -42,7 +42,7 @@ export function resultCard(result, grade) {
   ctx.fillText('SAMSUNG ROWING CLUB / YEAR END 2026', 72, 835, 856);
   ctx.fillStyle = '#09253b';
   ctx.font = 'bold 41px system-ui, sans-serif';
-  ctx.fillText('2026 조정력 모의고사', 120, 215);
+  ctx.fillText('2026 조정력 고사', 120, 215);
   ctx.font = 'bold 36px system-ui, sans-serif';
   ctx.fillText('나의 조정력', 120, 290, 760);
   ctx.fillStyle = '#1428a0';
@@ -81,7 +81,7 @@ export async function shareResult(result, grade, file, kakao) {
         objectType: 'feed',
         content: {title, description: text,
           imageUrl: new URL('../club/club-water.webp', eventUrl).href, link},
-        buttons: [{title: '모의고사 도전하기', link}],
+        buttons: [{title: '조정력 고사 도전하기', link}],
       });
       return '카카오톡 공유 창을 열었습니다.';
     } catch {

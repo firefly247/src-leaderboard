@@ -62,7 +62,7 @@
     } catch (error) {
       if (current !== session) return;
       notice.textContent = error?.code === 'PGRST202' ? '아직 오픈 전입니다. 이벤트가 열리면 공지할게요.'
-        : '모의고사 공개 상태를 확인하지 못했습니다. 다시 시도해 주세요.';
+        : '조정력 고사 공개 상태를 확인하지 못했습니다. 다시 시도해 주세요.';
       notice.hidden = false;
     } finally {
       if (current === session) button.disabled = false;

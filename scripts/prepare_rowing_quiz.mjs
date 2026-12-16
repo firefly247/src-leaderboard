@@ -64,7 +64,7 @@ export function reviewMarkdown(questions) {
   const clubCount = questions.filter(q => q.category === 'club').length;
   const sequence = questions.length === 15 ? '검토표 순서로 출제됩니다.' : '문항 순서는 섞입니다.';
   return [
-    '# 2026 삼성조정클럽 조정력 모의고사 검토표',
+    '# 2026 삼성조정클럽 조정력 고사 검토표',
     '',
     `운영진 검토용입니다. 조정 전문지식 ${questions.length - clubCount}문항과 클럽 상식 ${clubCount}문항입니다. ${sequence} 선택지 순서는 섞입니다.`,
     '',
