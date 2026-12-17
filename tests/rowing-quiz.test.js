@@ -11,7 +11,7 @@ test('home event applies the server visibility setting and only shows controls t
   const script = await readFile('static/rowing-quiz/home-event.js', 'utf8');
   const card = {hidden: true};
   const notice = {hidden: true};
-  const open = {href: 'https://example.com/src-leaderboard/static/rowing-quiz/?entry=1',
+  const open = {href: 'https://example.com/src-leaderboard/static/rowing-quiz/?entry=1&v=20261217-11',
     addEventListener(type, callback) { this[type] = callback; }};
   const toggle = {addEventListener(type, callback) { this[type] = callback; },
     setAttribute(name, value) { this[name] = value; }};
@@ -56,7 +56,7 @@ test('home event applies the server visibility setting and only shows controls t
   assert.equal(toggle['aria-checked'], 'true');
   await session({signedIn: true, member: {role: 'member'}});
   await open.click(click);
-  assert.deepEqual(visits, ['https://example.com/src-leaderboard/static/rowing-quiz/?entry=1']);
+  assert.deepEqual(visits, [open.href]);
   await session({signedIn: true, member: {role: 'admin'}});
   await toggle.click();
   await session({signedIn: false});

@@ -162,12 +162,15 @@ try {
   assert.ok(kakaoPayload.content.link.mobileWebUrl.endsWith('/static/rowing-quiz/'));
   await page.getByRole('button', {name: '순위 보기', exact: true}).tap();
   await page.getByText('미리보기 관리자', {exact: true}).waitFor();
-  await page.getByRole('button', {name: '돌아가기', exact: true}).tap();
+  await page.getByRole('link', {name: '돌아가기', exact: true}).tap();
   await page.getByRole('button', {name: 'Go', exact: true}).waitFor();
   assert.equal(await page.getByRole('heading', {name: '수고하셨습니다', exact: true}).count(), 0);
   await page.getByRole('button', {name: '응시 이력', exact: true}).tap();
   await page.getByText('미리보기 관리자', {exact: true}).waitFor();
-  await page.getByRole('button', {name: '조정력 고사로 돌아가기'}).tap();
+  await page.getByRole('link', {name: '돌아가기', exact: true}).tap();
+  await page.getByRole('button', {name: 'Go', exact: true}).waitFor();
+  assert.equal(await page.getByRole('heading', {name: '수고하셨습니다', exact: true}).count(), 0);
+  await page.getByRole('button', {name: '결과 보기', exact: true}).tap();
   await page.getByRole('button', {name: '정답 보기', exact: true}).tap();
   await page.getByText(/부터 정답과 해설을 볼 수 있습니다/).waitFor();
   await preview.db.exec("update rowing_quiz.event set closes_at = now() - interval '11 minutes'");
@@ -199,7 +202,7 @@ try {
   page.once('dialog', dialog => dialog.accept());
   await reset.tap();
   await page.getByText('응시 기록 2건을 초기화했습니다.').waitFor();
-  await page.getByRole('button', {name: '조정력 고사로 돌아가기'}).tap();
+  await page.getByRole('link', {name: '돌아가기', exact: true}).tap();
   await page.getByRole('button', {name: 'Go', exact: true}).tap();
   await step(1);
   await preview.db.exec("update rowing_quiz.attempts set started_at = now() - interval '11 minutes'");
