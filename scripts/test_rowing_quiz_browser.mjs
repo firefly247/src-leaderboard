@@ -162,7 +162,9 @@ try {
   assert.ok(kakaoPayload.content.link.mobileWebUrl.endsWith('/static/rowing-quiz/'));
   await page.getByRole('button', {name: '순위 보기', exact: true}).tap();
   await page.getByText('미리보기 관리자', {exact: true}).waitFor();
-  await page.getByRole('button', {name: '조정력 고사로 돌아가기'}).tap();
+  await page.getByRole('button', {name: '돌아가기', exact: true}).tap();
+  await page.getByRole('button', {name: 'Go', exact: true}).waitFor();
+  assert.equal(await page.getByRole('heading', {name: '수고하셨습니다', exact: true}).count(), 0);
   await page.getByRole('button', {name: '응시 이력', exact: true}).tap();
   await page.getByText('미리보기 관리자', {exact: true}).waitFor();
   await page.getByRole('button', {name: '조정력 고사로 돌아가기'}).tap();

@@ -415,7 +415,9 @@ function showList(admin, page = 0, notice = '') {
   const view = admin ? 'admin' : 'leaderboard';
   const {body, heading} = section(admin ? '응시 이력' : '이벤트 순위', 'listing');
   const message = status('결과를 불러오는 중…');
-  const back = button('조정력 고사로 돌아가기', refresh);
+  const back = admin
+    ? button('조정력 고사로 돌아가기', refresh)
+    : button('돌아가기', () => loadState('entry'));
   body.append(message, back);
   mount(view, body, heading);
   request(view, {p_page: page}).then(data => {
