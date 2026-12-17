@@ -11,7 +11,7 @@ test('home event applies the server visibility setting and only shows controls t
   const script = await readFile('static/rowing-quiz/home-event.js', 'utf8');
   const card = {hidden: true};
   const notice = {hidden: true};
-  const open = {href: 'https://example.com/src-leaderboard/static/rowing-quiz/?entry=1&v=20261217-11',
+  const open = {href: 'https://example.com/src-leaderboard/static/rowing-quiz/?entry=1&v=20261217-12',
     addEventListener(type, callback) { this[type] = callback; }};
   const toggle = {addEventListener(type, callback) { this[type] = callback; },
     setAttribute(name, value) { this[name] = value; }};
@@ -81,7 +81,7 @@ test('event assets and review tooling stay separate from the answer bank', async
   assert.doesNotMatch(script, /questions\.json|seed\.sql/);
 });
 
-test('database controls membership, answers, expiry, ties, review release and admin access', {
+test('database controls membership, answers, expiry, ties, immediate review and admin access', {
   skip: !pglite && 'Set ROWING_QUIZ_PGLITE to the path to @electric-sql/pglite dist/index.js',
 }, async () => {
   const {actors, quizDatabase, sampleQuestions} = await import('./fixtures/rowing-quiz-db.mjs');
@@ -113,6 +113,7 @@ test('database controls membership, answers, expiry, ties, review release and ad
     assert.equal(first.step, 1);
     assert.equal(first.questionCount, 25);
     assert.equal(first.state, 'active');
+    assert.equal(first.review, undefined);
     assert.ok(first.remainingMs <= 10000 && first.remainingMs > 0);
     assert.deepEqual(Object.keys(first.question).sort(), ['category', 'choices', 'image', 'prompt']);
     assert.deepEqual((await db.query('select player_name, nickname from rowing_quiz.attempts')).rows[0],
@@ -140,7 +141,8 @@ test('database controls membership, answers, expiry, ties, review release and ad
     assert.equal(result.correct, 24);
     assert.equal(result.score, 96);
     assert.equal(result.rank, 1);
-    assert.equal(result.review, null);
+    assert.equal(result.review.length, 25);
+    assert.equal(result.review[0].selected, null);
     await db.query('update rowing_quiz.attempts set nickname = $1 where user_id = $2', ['기존 닉네임', member]);
     assert.equal((await rpc(member, 'start', {p_nickname: 'Different'})).memberName, '미리보기 회원');
 

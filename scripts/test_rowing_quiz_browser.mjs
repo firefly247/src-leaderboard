@@ -126,8 +126,7 @@ try {
   assert.ok(images.every(image => Math.abs(image.renderedRatio - image.naturalRatio) < .01));
   const completionReview = closing.getByRole('button', {name: '정답 보기', exact: true});
   await completionReview.tap();
-  await closing.getByText(/부터 정답과 해설을 볼 수 있습니다/).waitFor();
-  assert.equal(await closing.locator('table').count(), 0);
+  assert.equal(await closing.locator('.review-table tbody tr').count(), questions.length);
   assert.equal(await page.locator('.score').count(), 0);
   await completionReview.tap();
   await page.screenshot({path: output + '/mobile-completion.png', fullPage: true});
@@ -172,13 +171,7 @@ try {
   assert.equal(await page.getByRole('heading', {name: '수고하셨습니다', exact: true}).count(), 0);
   await page.getByRole('button', {name: '결과 보기', exact: true}).tap();
   await page.getByRole('button', {name: '정답 보기', exact: true}).tap();
-  await page.getByText(/부터 정답과 해설을 볼 수 있습니다/).waitFor();
-  await preview.db.exec("update rowing_quiz.event set closes_at = now() - interval '11 minutes'");
-  await page.getByRole('button', {name: '결과 새로고침'}).tap();
-  await page.getByRole('button', {name: '정답 보기', exact: true}).tap();
   assert.equal(await page.locator('.review-table tbody tr').count(), questions.length);
-  assert.equal(await page.getByRole('button', {name: '다시 응시'}).count(), 0);
-  await preview.db.exec("update rowing_quiz.event set closes_at = now() + interval '1 day'");
   await page.goto(preview.url + '?entry=1');
   const showResult = page.getByRole('button', {name: '결과 보기', exact: true});
   const go = page.getByRole('button', {name: 'Go', exact: true});

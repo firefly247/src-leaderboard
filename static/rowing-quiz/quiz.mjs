@@ -339,11 +339,8 @@ function answerReview(data) {
   const summary = node('summary', '정답 보기', 'button');
   summary.setAttribute('role', 'button');
   review.append(summary);
-  if (!data.review) {
-    const reviewNotice = Number.isFinite(Date.parse(data.reviewAt))
-      ? `한국시간 ${date(data.reviewAt)}부터 정답과 해설을 볼 수 있습니다.`
-      : '이벤트 마감 10분 뒤부터 정답과 해설을 볼 수 있습니다.';
-    review.append(node('p', reviewNotice),
+  if (!data.review?.length) {
+    review.append(node('p', '정답과 해설을 불러올 수 없습니다.'),
       button('결과 새로고침', refresh));
   } else {
     const table = node('table', undefined, 'review-table');
@@ -416,7 +413,7 @@ function showList(admin, page = 0, notice = '') {
   const {body, heading} = section(admin ? '응시 이력' : '이벤트 순위', 'listing');
   const message = status('결과를 불러오는 중…');
   const back = node('a', '돌아가기', 'button');
-  back.href = './?entry=1&v=20261217-11';
+  back.href = './?entry=1&v=20261217-12';
   body.append(message, back);
   mount(view, body, heading);
   request(view, {p_page: page}).then(data => {
