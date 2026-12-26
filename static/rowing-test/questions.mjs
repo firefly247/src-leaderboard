@@ -100,8 +100,6 @@ const types = [
   { minimum: 0, title: "육지파", description: "호수는 산책 코스, 주말 아침은 이불 속.", illustration: "land" },
 ];
 
-export function getResult(answers) {
-  // The four choices are ordered by how much rowing features in the response.
-  const score = answers.reduce((total, choiceIndex) => total + choiceIndex, 0);
+export function getResult(score) {
   return { score, ...types.find(({ minimum }) => score >= minimum) };
 }

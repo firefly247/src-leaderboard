@@ -36,7 +36,7 @@ h1 { margin: 0 0 14px; line-height: 1.35; font-size: clamp(25px, 6vw, 35px); }
 p { margin: 0 0 14px; }
 h1, p, label { word-break: keep-all; overflow-wrap: anywhere; }
 .intro-question { font-weight: 750; }
-#start { margin-top: 8px; }
+#start, #completed-actions { margin-top: 8px; }
 
 .progress-row { margin-bottom: 22px; color: #234b77; font-size: 14px; font-weight: 750; }
 progress {
@@ -63,6 +63,8 @@ progress {
 #choices input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: #1428a0; }
 
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.actions[hidden], #start[hidden] { display: none; }
+#completed-actions { grid-template-columns: 1fr 1fr; }
 .primary, .secondary {
   display: grid;
   min-height: 46px;

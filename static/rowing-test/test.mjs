@@ -1,9 +1,10 @@
-import { getResult, questions } from "./questions.mjs?v=3";
+import { getResult, questions } from "./questions.mjs?v=4";
 
 const intro = document.querySelector("#intro");
 const quiz = document.querySelector("#quiz");
 const result = document.querySelector("#result");
 const start = document.querySelector("#start");
+const completedActions = document.querySelector("#completed-actions");
 const questionCount = document.querySelector("#question-count");
 const progress = document.querySelector("#progress");
 const questionTitle = document.querySelector("#question");
@@ -15,10 +16,23 @@ const resultTitle = document.querySelector("#result-title");
 const resultDescription = document.querySelector("#result-description");
 const resultScore = document.querySelector("#score");
 const resultIllustration = document.querySelector("#result-illustration");
+const scoreStorageKey = "samsung-rowing-test:last-score";
 
 let questionIndex = 0;
 let answers = [];
+let lastScore = readLastScore();
 progress.max = questions.length;
+
+function readLastScore() {
+  try {
+    const savedScore = localStorage.getItem(scoreStorageKey);
+    if (savedScore === null) return null;
+    const score = Number(savedScore);
+    return Number.isInteger(score) && score >= 0 && score <= questions.length * 3 ? score : null;
+  } catch {
+    return null;
+  }
+}
 
 function showQuestion() {
   const question = questions[questionIndex];
@@ -55,6 +69,10 @@ function startTest() {
 
 start.addEventListener("click", startTest);
 start.disabled = false;
+start.hidden = lastScore !== null;
+completedActions.hidden = lastScore === null;
+document.querySelector("#view-result").addEventListener("click", () => showResult(lastScore));
+document.querySelector("#retake").addEventListener("click", startTest);
 document.querySelector("#restart").addEventListener("click", startTest);
 previous.addEventListener("click", () => {
   questionIndex -= 1;
@@ -71,12 +89,23 @@ answerForm.addEventListener("submit", (event) => {
     return;
   }
 
-  const outcome = getResult(answers);
+  lastScore = answers.reduce((total, choiceIndex) => total + choiceIndex, 0);
+  try {
+    localStorage.setItem(scoreStorageKey, String(lastScore));
+  } catch {
+    // The result can still be displayed when browser storage is unavailable.
+  }
+  showResult(lastScore);
+});
+
+function showResult(score) {
+  const outcome = getResult(score);
   resultTitle.textContent = outcome.title;
   resultDescription.textContent = outcome.description;
   resultScore.textContent = outcome.score;
   resultIllustration.src = `./results/${outcome.illustration}.webp`;
+  intro.hidden = true;
   quiz.hidden = true;
   result.hidden = false;
   resultTitle.focus();
-});
+}

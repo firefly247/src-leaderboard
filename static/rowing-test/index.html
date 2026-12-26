@@ -6,8 +6,8 @@
   <meta name="description" content="내 일상은 얼마나 조정에 물들었나? 삼성조정클럽의 10문항 조정력 테스트에서 내 유형을 확인해 보세요.">
   <title>조정력 테스트 | 삼성조정클럽</title>
   <link rel="icon" type="image/png" href="../icons/club-192.png">
-  <link rel="stylesheet" href="./test.css?v=3">
-  <script type="module" src="./test.mjs?v=3"></script>
+  <link rel="stylesheet" href="./test.css?v=4">
+  <script type="module" src="./test.mjs?v=4"></script>
 </head>
 <body>
   <header class="test-header"><a href="../../#home">← 삼성조정클럽 홈</a></header>
@@ -19,6 +19,10 @@
         <p class="intro-question">내 일상은 얼마나 조정에 물들었나?</p>
         <p>10가지 상황에서 나와 가장 가까운 보기를 골라 보세요.</p>
         <button id="start" class="primary" type="button" disabled>테스트 시작</button>
+        <div id="completed-actions" class="actions" hidden>
+          <button id="view-result" class="secondary" type="button">결과 보기</button>
+          <button id="retake" class="primary" type="button">다시 풀기</button>
+        </div>
         <noscript><p>테스트를 시작하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
       </div>
     </section>
@@ -49,7 +53,7 @@
         <p id="result-description"></p>
         <div class="actions">
           <a class="secondary" href="../../#home">홈으로</a>
-          <button id="restart" class="primary" type="button">다시 하기</button>
+          <button id="restart" class="primary" type="button">다시 풀기</button>
         </div>
       </div>
     </section>
