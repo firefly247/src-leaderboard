@@ -130,7 +130,7 @@ function showWelcome(context, intro = '') {
   }
   const actions = body.querySelector('#entry-actions');
   const message = status(intro);
-  const entryButtons = node('div', undefined, 'entry-buttons');
+  const entryButtons = node('div', undefined, 'entry-buttons event-entry-buttons');
   actions.replaceChildren(message);
   if (['open', 'preview'].includes(context.phase) && context.eligible) {
     const rules = node('p', context.preview
@@ -203,7 +203,7 @@ function showWelcome(context, intro = '') {
   if (context.phase && context.phase !== 'unscheduled') entryButtons.append(...eventListButtons(context));
   if (entryButtons.childElementCount) actions.append(entryButtons);
   if (preview) actions.append(node('p', '로컬 미리보기 · 연습 결과만 저장됩니다.', 'muted'));
-  mount('welcome', body, body.querySelector('h2'));
+  mount('welcome', body, body.querySelector('#entry-title'));
 }
 
 function showQuestion(data) {
@@ -419,7 +419,7 @@ function showList(admin, page = 0, notice = '') {
   const {body, heading} = section(admin ? '응시 이력' : '이벤트 순위', 'listing');
   const message = status('결과를 불러오는 중…');
   const back = node('a', '돌아가기', 'button');
-  back.href = './?entry=1&v=20261217-14';
+  back.href = './?entry=1&v=20261217-15';
   body.append(message, back);
   mount(view, body, heading);
   request(view, {p_page: page}).then(data => {

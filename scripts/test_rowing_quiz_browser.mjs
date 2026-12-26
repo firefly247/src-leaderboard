@@ -32,10 +32,11 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(preview.url);
-  const entryHeading = '조정 상식부터 동호회 역사까지! Attention,';
+  const entryHeading = '조정 상식 퀴즈';
   await page.getByRole('heading', {name: entryHeading, exact: true}).waitFor();
-  const title = page.getByRole('heading', {name: '조정 상식 퀴즈', exact: true});
+  const title = page.getByRole('heading', {name: entryHeading, exact: true});
   assert.equal(await title.locator('br').count(), 0);
+  assert.equal(await page.locator('.event-entry-description').textContent(), '조정 상식부터 동호회 역사까지! Attention,');
   assert.equal(await page.getByRole('contentinfo').count(), 0);
   await page.getByRole('button', {name: 'Go', exact: true}).waitFor();
   const entryButtons = page.locator('.entry-buttons .button');
@@ -44,7 +45,7 @@ try {
     button.offsetWidth === button.parentElement.clientWidth &&
     (index === 0 || button.offsetTop > buttons[index - 1].offsetTop))), true);
   assert.equal(await page.getByRole('button', {name: '결과 보기', exact: true}).isDisabled(), true);
-  assert.equal((await page.locator('.hero').boundingBox()).height, 148);
+  assert.equal(await page.locator('.event-entry img').count(), 0);
   assert.equal(await page.locator('#question-count').textContent(), `${questions.length}문항`);
   assert.equal(await page.getByRole('textbox').count(), 0);
   const output = '.local/rowing-quiz';

@@ -49,14 +49,17 @@ export function renderIndexCard(outcome, illustration) {
   if (illustration) ctx.drawImage(illustration, center - 180, 480, 360, 360);
   ctx.fillStyle = "#09253b";
   ctx.font = `32px ${fontFamily}`;
-  const descriptionLines = [""];
   const descriptionWidth = 650;
-  for (const word of outcome.description.split(" ")) {
-    const index = descriptionLines.length - 1;
-    const line = [descriptionLines[index], word].filter(Boolean).join(" ");
-    if (descriptionLines[index] && ctx.measureText(line).width > descriptionWidth) descriptionLines.push(word);
-    else descriptionLines[index] = line;
-  }
+  const descriptionLines = outcome.description.split("\n").flatMap(paragraph => {
+    const lines = [""];
+    for (const word of paragraph.split(" ")) {
+      const index = lines.length - 1;
+      const line = lines[index] ? lines[index] + " " + word : word;
+      if (lines[index] && ctx.measureText(line).width > descriptionWidth) lines.push(word);
+      else lines[index] = line;
+    }
+    return lines;
+  });
   const descriptionY = illustration ? 909 : 727;
   descriptionLines.forEach((line, index) => {
     ctx.fillText(line, center, descriptionY + 43 * (index - (descriptionLines.length - 1) / 2), descriptionWidth);

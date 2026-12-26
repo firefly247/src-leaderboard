@@ -19,28 +19,18 @@ body { margin: 0; }
 }
 .test-header { padding-block: 18px; }
 .test-header a { color: #234b77; font-weight: 650; }
-.test-card {
-  margin-bottom: 28px;
+.test-card { margin-bottom: 28px; }
+.test-card > .card-body {
   border: 1px solid #d9e4f0;
   border-radius: 20px;
   background: #fff;
   box-shadow: 0 12px 32px #1b437412;
 }
 
-.intro-photo {
-  display: block;
-  width: 100%;
-  height: clamp(150px, 37vw, 245px);
-  border-radius: 19px 19px 0 0;
-  object-fit: cover;
-  object-position: center 55%;
-}
 .card-body { padding: clamp(20px, 5vw, 36px); }
 h1 { margin: 0 0 14px; line-height: 1.35; font-size: clamp(25px, 6vw, 35px); }
 p { margin: 0 0 14px; }
 h1, p, label { word-break: keep-all; overflow-wrap: anywhere; }
-.intro-question { font-weight: 750; }
-#start, #completed-actions { margin-top: 8px; }
 
 .progress-row { margin-bottom: 22px; color: #234b77; font-size: 14px; font-weight: 750; }
 progress {
@@ -67,8 +57,7 @@ progress {
 #choices input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: #1428a0; }
 
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
-.actions[hidden], #start[hidden] { display: none; }
-#completed-actions { grid-template-columns: 1fr 1fr; }
+.actions[hidden] { display: none; }
 .primary, .secondary, .share-button {
   display: grid;
   min-height: 46px;
@@ -91,6 +80,7 @@ button:disabled { opacity: .52; cursor: default; }
 
 #result { position: relative; }
 #result .eyebrow, #result-type, #result-description { margin-bottom: 0; }
+#result-description { white-space: pre-line; }
 #result-preview { display: block; width: min(100%, 480px); height: auto; margin-inline: auto; }
 #result-preview[hidden] { display: none; }
 #result-summary { overflow: hidden; }

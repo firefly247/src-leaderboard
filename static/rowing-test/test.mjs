@@ -1,6 +1,6 @@
-import { getResult, questions } from "./questions.mjs?v=4";
+import { getResult, questions } from "./questions.mjs?v=5";
 import { downloadCard, prepareKakao, shareResult } from "../rowing-quiz/share.mjs?v=20261217-04";
-import { renderIndexCard } from "./result-card.mjs?v=1";
+import { renderIndexCard } from "./result-card.mjs?v=2";
 
 const intro = document.querySelector("#intro");
 const access = document.querySelector("#access");
@@ -8,7 +8,8 @@ const accessMessage = document.querySelector("#access-message");
 const quiz = document.querySelector("#quiz");
 const result = document.querySelector("#result");
 const start = document.querySelector("#start");
-const completedActions = document.querySelector("#completed-actions");
+const viewResult = document.querySelector("#view-result");
+const retake = document.querySelector("#retake");
 const questionCount = document.querySelector("#question-count");
 const progress = document.querySelector("#progress");
 const questionTitle = document.querySelector("#question");
@@ -36,6 +37,7 @@ let lastScore = null;
 let saving = false;
 let cardPreparation;
 progress.max = questions.length;
+document.querySelector("#test-question-total").textContent = questions.length;
 
 function accessText(data) {
   return data.adminOnly
@@ -64,7 +66,8 @@ async function checkAccess() {
     lastScore = data.score;
     start.disabled = false;
     start.hidden = lastScore !== null;
-    completedActions.hidden = lastScore === null;
+    viewResult.hidden = lastScore === null;
+    retake.hidden = lastScore === null;
     access.hidden = true;
     intro.hidden = false;
   } catch {
@@ -110,8 +113,8 @@ function startTest() {
 }
 
 start.addEventListener("click", startTest);
-document.querySelector("#view-result").addEventListener("click", () => showResult(lastScore));
-document.querySelector("#retake").addEventListener("click", startTest);
+viewResult.addEventListener("click", () => showResult(lastScore));
+retake.addEventListener("click", startTest);
 document.querySelector("#restart").addEventListener("click", startTest);
 previous.addEventListener("click", () => {
   questionIndex -= 1;

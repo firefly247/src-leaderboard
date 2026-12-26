@@ -9,14 +9,15 @@
   <meta property="og:image" content="https://firefly247.github.io/src-leaderboard/static/club/club-water.webp">
   <title>일상 속 조정지수 | 삼성조정클럽</title>
   <link rel="icon" type="image/png" href="../icons/club-192.png">
-  <link rel="stylesheet" href="./test.css?v=7">
+  <link rel="stylesheet" href="./test.css?v=8">
+  <link rel="stylesheet" href="../club-event-entry.css?v=1">
   <link rel="stylesheet" href="../rowing-quiz/result-card.css?v=1">
   <script defer src="../club-event-body.js?v=1"></script>
   <script defer src="../vendor/supabase-2.118.0.js"></script>
   <script defer src="../backend-config.js"></script>
   <script defer src="../supabase-backend.js"></script>
   <script defer src="../rowing-quiz/config.js"></script>
-  <script type="module" src="./test.mjs?v=8"></script>
+  <script type="module" src="./test.mjs?v=9"></script>
 </head>
 <body>
   <header class="test-header"><a href="../../#home">← 삼성조정클럽 홈</a></header>
@@ -27,17 +28,14 @@
       <a class="secondary" href="../../#home" target="_top">삼성조정클럽 홈으로</a>
       <noscript><p>테스트를 시작하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
     </section>
-    <section id="intro" aria-labelledby="intro-title" hidden>
-      <img class="intro-photo" src="../club/club-water.webp" width="1280" height="960" alt="함께 노를 젓는 삼성조정클럽 크루">
-      <div class="card-body">
-        <h1 id="intro-title">일상 속 조정지수</h1>
-        <p class="intro-question">내 일상에 조정은 얼마나 스며들었을까?</p>
-        <p>10가지 상황에서 나와 가장 가까운 보기를 골라 보세요.</p>
+    <section id="intro" class="event-entry" aria-labelledby="intro-title" hidden>
+      <h1 id="intro-title">일상 속 조정지수</h1>
+      <p class="event-entry-description">내 일상에 조정은 얼마나 스며들었을까?</p>
+      <p class="event-entry-meta"><span><strong id="test-question-total"></strong>문항</span><span>객관식</span></p>
+      <div class="event-entry-buttons">
         <button id="start" class="primary" type="button" disabled>Attention, Go!</button>
-        <div id="completed-actions" class="actions" hidden>
-          <button id="view-result" class="secondary" type="button">결과 보기</button>
-          <button id="retake" class="primary" type="button">다시 풀기</button>
-        </div>
+        <button id="view-result" class="secondary" type="button" hidden>결과 보기</button>
+        <button id="retake" class="primary" type="button" hidden>다시 풀기</button>
       </div>
     </section>
 

@@ -1,8 +1,8 @@
 (() => {
   const panel = document.querySelector('[data-panel="club-event"]');
   const events = {
-    'rowing-quiz': { title: '조정 상식 퀴즈', src: 'static/rowing-quiz/?entry=1&v=20261217-14' },
-    'rowing-test': { title: '일상 속 조정지수', src: 'static/rowing-test/?v=9' },
+    'rowing-quiz': { title: '조정 상식 퀴즈', src: 'static/rowing-quiz/?entry=1&v=20261217-15' },
+    'rowing-test': { title: '일상 속 조정지수', src: 'static/rowing-test/?v=10' },
   };
   let current;
   let observer;
