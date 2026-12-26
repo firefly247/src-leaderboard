@@ -34,7 +34,7 @@ try {
   await page.goto(preview.url);
   const entryHeading = '조정 상식부터 동호회 역사까지! Attention,';
   await page.getByRole('heading', {name: entryHeading, exact: true}).waitFor();
-  const title = page.getByRole('heading', {name: '조정력 고사', exact: true});
+  const title = page.getByRole('heading', {name: '조정 상식 퀴즈', exact: true});
   assert.equal(await title.locator('br').count(), 0);
   assert.equal(await page.getByRole('contentinfo').count(), 0);
   await page.getByRole('button', {name: 'Go', exact: true}).waitFor();

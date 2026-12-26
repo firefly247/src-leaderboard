@@ -1,7 +1,7 @@
 (() => {
   const events = [
-    { title: '2026 연말 이벤트 조정력 고사', rpc: 'rowing_quiz_visibility' },
-    { title: '2026 연말 이벤트 조정력 테스트', rpc: 'rowing_test_visibility' },
+    { title: '2026 연말 이벤트 조정 상식 퀴즈', rpc: 'rowing_quiz_visibility' },
+    { title: '2026 연말 이벤트 일상 속 조정지수', rpc: 'rowing_test_visibility' },
   ];
 
   async function visibility(rpc, adminOnly) {

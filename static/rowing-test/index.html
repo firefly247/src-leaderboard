@@ -3,21 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="내 일상은 얼마나 조정에 물들었나? 삼성조정클럽의 10문항 조정력 테스트에서 내 유형을 확인해 보세요.">
-  <title>조정력 테스트 | 삼성조정클럽</title>
+  <meta name="description" content="내 일상에 조정은 얼마나 스며들었을까? 10문항으로 알아보는 나의 조정지수.">
+  <meta property="og:title" content="일상 속 조정지수 | 삼성조정클럽">
+  <meta property="og:description" content="10문항으로 알아보는 나의 조정지수">
+  <meta property="og:image" content="https://firefly247.github.io/src-leaderboard/static/club/club-water.webp">
+  <title>일상 속 조정지수 | 삼성조정클럽</title>
   <link rel="icon" type="image/png" href="../icons/club-192.png">
-  <link rel="stylesheet" href="./test.css?v=5">
+  <link rel="stylesheet" href="./test.css?v=6">
+  <link rel="stylesheet" href="../rowing-quiz/result-card.css?v=1">
   <script defer src="../club-event-body.js?v=1"></script>
   <script defer src="../vendor/supabase-2.118.0.js"></script>
   <script defer src="../backend-config.js"></script>
   <script defer src="../supabase-backend.js"></script>
-  <script type="module" src="./test.mjs?v=6"></script>
+  <script defer src="../rowing-quiz/config.js"></script>
+  <script type="module" src="./test.mjs?v=7"></script>
 </head>
 <body>
   <header class="test-header"><a href="../../#home">← 삼성조정클럽 홈</a></header>
   <main class="test-card">
     <section id="access" class="card-body" aria-labelledby="access-title">
-      <h1 id="access-title">조정력 테스트</h1>
+      <h1 id="access-title">일상 속 조정지수</h1>
       <p id="access-message" role="status">참여 권한을 확인합니다.</p>
       <a class="secondary" href="../../#home" target="_top">삼성조정클럽 홈으로</a>
       <noscript><p>테스트를 시작하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
@@ -25,10 +30,10 @@
     <section id="intro" aria-labelledby="intro-title" hidden>
       <img class="intro-photo" src="../club/club-water.webp" width="1280" height="960" alt="함께 노를 젓는 삼성조정클럽 크루">
       <div class="card-body">
-        <h1 id="intro-title">조정력 테스트</h1>
-        <p class="intro-question">내 일상은 얼마나 조정에 물들었나?</p>
+        <h1 id="intro-title">일상 속 조정지수</h1>
+        <p class="intro-question">내 일상에 조정은 얼마나 스며들었을까?</p>
         <p>10가지 상황에서 나와 가장 가까운 보기를 골라 보세요.</p>
-        <button id="start" class="primary" type="button" disabled>테스트 시작</button>
+        <button id="start" class="primary" type="button" disabled>Attention, Go!</button>
         <div id="completed-actions" class="actions" hidden>
           <button id="view-result" class="secondary" type="button">결과 보기</button>
           <button id="retake" class="primary" type="button">다시 풀기</button>
@@ -52,20 +57,24 @@
       </form>
     </section>
 
-    <section id="result" aria-labelledby="result-title" hidden>
-      <div class="result-portrait">
-        <p class="result-label">나의 조정력 유형</p>
-        <h1 id="result-title" tabindex="-1"></h1>
-        <p class="score"><strong id="score"></strong><span> / 30점</span></p>
+    <section id="result" class="card-body" aria-labelledby="result-title" hidden>
+      <div class="result-card">
+        <p class="eyebrow">일상 속 조정지수</p>
+        <h1 id="result-title" tabindex="-1" aria-describedby="result-score">나의 조정지수</h1>
+        <p id="result-score" class="score"><strong id="score"></strong><span> / 30점</span></p>
+        <p id="result-type" class="result-grade"></p>
         <img id="result-illustration" alt="" width="360" height="360" decoding="async">
-      </div>
-      <div class="card-body result-details">
         <p id="result-description"></p>
-        <div class="actions">
-          <a class="secondary" href="../../#home" target="_top">홈으로</a>
-          <button id="restart" class="primary" type="button">다시 풀기</button>
-        </div>
       </div>
+      <div class="actions result-actions">
+        <button id="save-card" class="primary" type="button" disabled>이미지 저장</button>
+        <button id="share-card" class="share-button" type="button" disabled>공유하기</button>
+        <button id="restart" class="secondary" type="button">다시 풀기</button>
+      </div>
+      <p id="share-message" role="status" hidden></p>
+      <nav class="actions result-actions" aria-label="이벤트 메뉴">
+        <a class="secondary" href="../../#home" target="_top">홈으로</a>
+      </nav>
     </section>
   </main>
 </body>

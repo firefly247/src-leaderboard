@@ -1,4 +1,5 @@
 import { getResult, questions } from "./questions.mjs?v=4";
+import { downloadCard, prepareKakao, resultCard, shareResult } from "../rowing-quiz/share.mjs?v=20261217-03";
 
 const intro = document.querySelector("#intro");
 const access = document.querySelector("#access");
@@ -15,10 +16,14 @@ const choices = document.querySelector("#choices");
 const previous = document.querySelector("#previous");
 const next = document.querySelector("#next");
 const resultTitle = document.querySelector("#result-title");
+const resultType = document.querySelector("#result-type");
 const resultDescription = document.querySelector("#result-description");
 const resultScore = document.querySelector("#score");
 const resultIllustration = document.querySelector("#result-illustration");
 const saveMessage = document.querySelector("#save-message");
+const saveCard = document.querySelector("#save-card");
+const shareCard = document.querySelector("#share-card");
+const shareMessage = document.querySelector("#share-message");
 const client = window.ClubApi?.client;
 
 let questionIndex = 0;
@@ -26,6 +31,7 @@ let answers = [];
 let attemptId;
 let lastScore = null;
 let saving = false;
+let cardPreparation;
 progress.max = questions.length;
 
 function accessText(data) {
@@ -91,6 +97,7 @@ function startTest() {
   questionIndex = 0;
   answers = [];
   attemptId = crypto.randomUUID();
+  cardPreparation = null;
   saveMessage.hidden = true;
   intro.hidden = true;
   result.hidden = true;
@@ -145,7 +152,7 @@ answerForm.addEventListener("submit", async (event) => {
 
 function showResult(score) {
   const outcome = getResult(score);
-  resultTitle.textContent = outcome.title;
+  resultType.textContent = outcome.title;
   resultDescription.textContent = outcome.description;
   resultScore.textContent = outcome.score;
   resultIllustration.src = `./results/${outcome.illustration}.webp`;
@@ -153,6 +160,50 @@ function showResult(score) {
   quiz.hidden = true;
   result.hidden = false;
   resultTitle.focus();
+  prepareResultActions(outcome);
+}
+
+async function prepareResultActions(outcome) {
+  saveCard.disabled = true;
+  shareCard.disabled = true;
+  shareMessage.hidden = true;
+  saveCard.onclick = null;
+  shareCard.onclick = null;
+
+  const file = resultIllustration.decode().then(
+    () => resultIllustration,
+    () => undefined,
+  ).then(illustration => resultCard(outcome, outcome.title, {
+    cardTitle: "일상 속 조정지수",
+    scoreLabel: "나의 조정지수",
+    scoreUnit: "/ 30점",
+    fileName: "samsung-rowing-index-2026.png",
+    detail: outcome.description,
+    illustration,
+  })).catch(() => null);
+  const readiness = Promise.all([file, prepareKakao(window.ROWING_QUIZ_CONFIG?.kakaoShareKey)]);
+  cardPreparation = readiness;
+  const [image, kakao] = await readiness;
+  if (cardPreparation !== readiness) return;
+
+  saveCard.disabled = !image;
+  saveCard.onclick = image ? () => downloadCard(image) : null;
+  if (!image) {
+    shareMessage.textContent = "이 브라우저에서 결과 이미지를 만들 수 없습니다.";
+    shareMessage.hidden = false;
+  }
+  shareCard.disabled = false;
+  shareCard.onclick = async () => {
+    const message = await shareResult(outcome, outcome.title, image, kakao, {
+      title: "일상 속 조정지수 | 삼성조정클럽",
+      eventUrl: new URL("./", import.meta.url).href,
+      actionLabel: "내 조정지수 알아보기",
+      scoreText: `${outcome.score} / 30점`,
+    });
+    if (cardPreparation !== readiness) return;
+    shareMessage.textContent = message;
+    shareMessage.hidden = !message;
+  };
 }
 
 checkAccess();

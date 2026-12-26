@@ -1,6 +1,5 @@
-const title = '2026 삼성조정클럽 조정력 고사';
-const fileName = 'samsung-rowing-quiz-2026.png';
-const eventUrl = 'https://firefly247.github.io/src-leaderboard/static/rowing-quiz/';
+const quizTitle = '2026 삼성조정클럽 조정 상식 퀴즈';
+const quizUrl = 'https://firefly247.github.io/src-leaderboard/static/rowing-quiz/';
 let kakaoLoading;
 
 export function prepareKakao(key) {
@@ -26,7 +25,14 @@ export function prepareKakao(key) {
   return kakaoLoading;
 }
 
-export function resultCard(result, grade) {
+export function resultCard(result, grade, {
+  cardTitle = '2026 조정 상식 퀴즈',
+  scoreLabel = '나의 조정력',
+  scoreUnit = '점',
+  fileName = 'samsung-rowing-quiz-2026.png',
+  detail = `총 응답 ${(result.totalMs / 1000).toFixed(3)}초`,
+  illustration,
+} = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = 1000;
   canvas.height = 900;
@@ -42,20 +48,22 @@ export function resultCard(result, grade) {
   ctx.fillText('SAMSUNG ROWING CLUB / YEAR END 2026', 72, 835, 856);
   ctx.fillStyle = '#09253b';
   ctx.font = 'bold 41px system-ui, sans-serif';
-  ctx.fillText('2026 조정력 고사', 120, 215);
+  ctx.fillText(cardTitle, 120, 215, 760);
   ctx.font = 'bold 36px system-ui, sans-serif';
-  ctx.fillText('나의 조정력', 120, 290, 760);
+  ctx.fillText(scoreLabel, 120, 290, 760);
+  const textWidth = illustration ? 440 : 760;
+  if (illustration) ctx.drawImage(illustration, 574, 287, 304, 304);
   ctx.fillStyle = '#1428a0';
   ctx.font = 'bold 138px system-ui, sans-serif';
   ctx.fillText(String(result.score), 108, 471);
   const scoreWidth = ctx.measureText(String(result.score)).width;
   ctx.font = 'bold 44px system-ui, sans-serif';
-  ctx.fillText('점', 124 + scoreWidth, 471);
+  ctx.fillText(scoreUnit, 124 + scoreWidth, 471);
   ctx.fillStyle = '#09253b';
   ctx.font = 'bold 52px system-ui, sans-serif';
-  ctx.fillText(grade, 120, 590, 760);
+  ctx.fillText(grade, 120, 590, textWidth);
   ctx.font = '32px system-ui, sans-serif';
-  ctx.fillText(`총 응답 ${(result.totalMs / 1000).toFixed(3)}초`, 120, 669, 760);
+  ctx.fillText(detail, 120, 669, 760);
   return new Promise(resolve => canvas.toBlob(blob => {
     resolve(blob ? new File([blob], fileName, {type: 'image/png'}) : null);
   }, 'image/png'));
@@ -72,8 +80,13 @@ export function downloadCard(file) {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export async function shareResult(result, grade, file, kakao) {
-  const text = `${result.score}점 · ${grade}`;
+export async function shareResult(result, grade, file, kakao, {
+  title = quizTitle,
+  eventUrl = quizUrl,
+  actionLabel = '조정 상식 퀴즈 도전하기',
+  scoreText = `${result.score}점`,
+} = {}) {
+  const text = `${scoreText} · ${grade}`;
   if (kakao) {
     try {
       const link = {mobileWebUrl: eventUrl, webUrl: eventUrl};
@@ -81,7 +94,7 @@ export async function shareResult(result, grade, file, kakao) {
         objectType: 'feed',
         content: {title, description: text,
           imageUrl: new URL('../club/club-water.webp', eventUrl).href, link},
-        buttons: [{title: '조정력 고사 도전하기', link}],
+        buttons: [{title: actionLabel, link}],
       });
       return '카카오톡 공유 창을 열었습니다.';
     } catch {

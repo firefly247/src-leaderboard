@@ -1,5 +1,5 @@
 import {photos} from './photos.mjs?v=20261217-04';
-import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs?v=20261217-02';
+import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs?v=20261217-03';
 
 const legacyQuestionCount = 30;
 const duration = 10_000;
@@ -419,7 +419,7 @@ function showList(admin, page = 0, notice = '') {
   const {body, heading} = section(admin ? '응시 이력' : '이벤트 순위', 'listing');
   const message = status('결과를 불러오는 중…');
   const back = node('a', '돌아가기', 'button');
-  back.href = './?entry=1&v=20261217-13';
+  back.href = './?entry=1&v=20261217-14';
   body.append(message, back);
   mount(view, body, heading);
   request(view, {p_page: page}).then(data => {

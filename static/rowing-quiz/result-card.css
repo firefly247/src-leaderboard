@@ -1,0 +1,20 @@
+.result-card {
+  background: #09253b;
+  color: #fff;
+  border-radius: 16px;
+  padding: 24px 20px;
+  text-align: center;
+}
+.result-card .eyebrow { color: #bce8ef; font-size: .875rem; font-weight: 800; letter-spacing: .07em; overflow-wrap: anywhere; }
+.result-card .score {
+  margin: 12px 0;
+  color: #bce8ef;
+  font-size: clamp(4.75rem, 15vw, 7.5rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.085em;
+  line-height: 1;
+}
+.result-card .score span { margin-left: 10px; letter-spacing: 0; font-size: .3em; }
+.result-card h1 { margin: 8px 0 0; font-size: clamp(1.45rem, 5vw, 2rem); letter-spacing: -.045em; }
+.result-grade { font-size: clamp(1.25rem, 4vw, 1.65rem); font-weight: 800; }
