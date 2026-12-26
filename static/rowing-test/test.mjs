@@ -1,6 +1,8 @@
 import { getResult, questions } from "./questions.mjs?v=4";
 
 const intro = document.querySelector("#intro");
+const access = document.querySelector("#access");
+const accessMessage = document.querySelector("#access-message");
 const quiz = document.querySelector("#quiz");
 const result = document.querySelector("#result");
 const start = document.querySelector("#start");
@@ -22,6 +24,30 @@ let questionIndex = 0;
 let answers = [];
 let lastScore = readLastScore();
 progress.max = questions.length;
+
+async function checkAccess() {
+  try {
+    const client = window.ClubApi.client;
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      accessMessage.textContent = "클럽 홈페이지에서 회원 로그인 후 참여해 주세요.";
+      return;
+    }
+    const { data, error } = await client.rpc("rowing_test_visibility");
+    if (error) throw error;
+    if (!data.canOpen) {
+      accessMessage.textContent = data.adminOnly
+        ? "아직 오픈 전입니다. 이벤트가 열리면 공지할게요."
+        : "승인된 삼성조정클럽 회원 계정으로 로그인해 주세요.";
+      return;
+    }
+    access.hidden = true;
+    intro.hidden = false;
+  } catch {
+    accessMessage.textContent = "공개 상태를 확인하지 못했습니다. 새로고침해 주세요.";
+  }
+}
 
 function readLastScore() {
   try {
@@ -109,3 +135,8 @@ function showResult(score) {
   result.hidden = false;
   resultTitle.focus();
 }
+
+checkAccess();
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) location.reload();
+});

@@ -7,15 +7,15 @@ const {runInNewContext} = require('node:vm');
 
 const pglite = process.env.ROWING_QUIZ_PGLITE;
 
-test('home event applies the server visibility setting and only shows controls to admins', async () => {
+test('home event checks member entry without exposing a visibility control', async () => {
   const script = await readFile('static/rowing-quiz/home-event.js', 'utf8');
+  const home = await readFile('index.html', 'utf8');
+  assert.doesNotMatch(home, /clubQuizVisibilityToggle/);
   const card = {hidden: true};
   const notice = {hidden: true};
   const open = {href: 'https://example.com/src-leaderboard/static/rowing-quiz/?entry=1&v=20261217-12',
     addEventListener(type, callback) { this[type] = callback; }};
-  const toggle = {addEventListener(type, callback) { this[type] = callback; },
-    setAttribute(name, value) { this[name] = value; }};
-  const nodes = {clubQuizEvent: card, clubQuizOpen: open, clubQuizNotice: notice, clubQuizVisibilityToggle: toggle};
+  const nodes = {clubQuizEvent: card, clubQuizOpen: open, clubQuizNotice: notice};
   const document = {
     querySelector(selector) { return nodes[selector.slice(1)]; },
     addEventListener(type, callback) { this[type] = callback; },
@@ -25,10 +25,7 @@ test('home event applies the server visibility setting and only shows controls t
   let admin = false;
   const window = {ClubApi: {client: {async rpc(name, args) {
     assert.equal(name, 'rowing_quiz_visibility');
-    if (args.p_admin_only !== undefined) {
-      assert.equal(admin, true);
-      adminOnly = args.p_admin_only;
-    }
+    assert.equal(args, undefined);
     return {data: {adminOnly, admin, canOpen: admin || !adminOnly}};
   }}}};
   runInNewContext(script, {document, window, location: {assign: path => visits.push(path)}});
@@ -44,25 +41,48 @@ test('home event applies the server visibility setting and only shows controls t
   assert.equal(intercepted, true);
   assert.match(notice.textContent, /아직 오픈 전/);
   assert.equal(notice.hidden, false);
-  assert.equal(toggle.hidden, true);
   assert.deepEqual(visits, []);
   await session({signedIn: true, member: {role: 'admin'}});
-  assert.equal(toggle.hidden, false);
-  assert.equal(toggle['aria-checked'], 'false');
   intercepted = false;
   await open.click(click);
   assert.equal(intercepted, false);
-  await toggle.click();
-  assert.equal(toggle['aria-checked'], 'true');
+  adminOnly = false;
   await session({signedIn: true, member: {role: 'member'}});
   await open.click(click);
   assert.deepEqual(visits, [open.href]);
-  await session({signedIn: true, member: {role: 'admin'}});
-  await toggle.click();
   await session({signedIn: false});
-  assert.equal(adminOnly, true);
   assert.equal(card.hidden, true);
   assert.equal(notice.hidden, true);
+});
+
+test('the rowing test visibility is independent and can only be changed by administrators', {
+  skip: !pglite && 'Set ROWING_QUIZ_PGLITE to the path to @electric-sql/pglite dist/index.js',
+}, async () => {
+  const {actors, quizDatabase} = await import('./fixtures/rowing-quiz-db.mjs');
+  const {db} = await quizDatabase(pglite);
+  try {
+    await db.exec(await readFile('supabase/migrations/20261217190000_rowing_test_visibility.sql', 'utf8'));
+    async function visibility(actor, adminOnly = null) {
+      return db.transaction(async transaction => {
+        await transaction.exec(actor ? 'set local role authenticated' : 'set local role anon');
+        await transaction.query("select set_config('request.jwt.claim.sub', $1, true)", [actor ?? '']);
+        const {rows} = await transaction.query('select public.rowing_test_visibility($1) as settings', [adminOnly]);
+        return rows[0].settings;
+      });
+    }
+    assert.equal((await visibility(actors.member)).canOpen, true);
+    assert.equal((await visibility(actors.unlinked)).canOpen, false);
+    await assert.rejects(visibility(null), /permission denied/);
+    await assert.rejects(visibility(actors.member, true), /quiz_admin_required/);
+    assert.deepEqual(await visibility(actors.admin, true), {adminOnly: true, canOpen: true, admin: true});
+    assert.equal((await visibility(actors.member)).canOpen, false);
+    const quiz = await db.query('select admin_only from rowing_quiz.event');
+    assert.equal(quiz.rows[0].admin_only, true);
+    await visibility(actors.admin, false);
+    assert.equal((await visibility(actors.member)).canOpen, true);
+  } finally {
+    await db.close();
+  }
 });
 
 test('event assets and review tooling stay separate from the answer bank', async () => {

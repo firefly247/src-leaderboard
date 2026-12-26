@@ -2,43 +2,16 @@
   const eventCard = document.querySelector('#clubQuizEvent');
   const link = document.querySelector('#clubQuizOpen');
   const notice = document.querySelector('#clubQuizNotice');
-  const toggle = document.querySelector('#clubQuizVisibilityToggle');
   let isAdmin = false;
-  let adminOnly = true;
   let session = 0;
   let entryPending = false;
 
-  async function visibility(adminOnly) {
-    const {data, error} = await window.ClubApi.client.rpc('rowing_quiz_visibility',
-      adminOnly === undefined ? {} : {p_admin_only: adminOnly});
-    if (error) throw error;
-    return data;
-  }
-
-  function showSettings(data) {
-    toggle.hidden = !data.admin;
-    adminOnly = data.adminOnly;
-    toggle.setAttribute('aria-checked', String(!adminOnly));
-  }
-
-  document.addEventListener('club-auth-changed', async ({detail}) => {
-    const current = ++session;
+  document.addEventListener('club-auth-changed', ({detail}) => {
+    session += 1;
     eventCard.hidden = !detail.signedIn;
     isAdmin = detail.member?.role === 'admin';
     notice.hidden = true;
-    toggle.hidden = true;
     entryPending = false;
-    toggle.disabled = false;
-    if (!isAdmin) return;
-    try {
-      const data = await visibility();
-      if (current === session) showSettings(data);
-    } catch {
-      if (current === session) {
-        notice.textContent = '공개 설정을 불러오지 못했습니다.';
-        notice.hidden = false;
-      }
-    }
   });
 
   link.addEventListener('click', async event => {
@@ -48,7 +21,8 @@
     if (entryPending) return;
     entryPending = true;
     try {
-      const data = await visibility();
+      const {data, error} = await window.ClubApi.client.rpc('rowing_quiz_visibility');
+      if (error) throw error;
       if (current !== session) return;
       if (data.canOpen) location.assign(link.href);
       else {
@@ -63,24 +37,6 @@
       notice.hidden = false;
     } finally {
       if (current === session) entryPending = false;
-    }
-  });
-
-  toggle.addEventListener('click', async () => {
-    if (!isAdmin || toggle.disabled) return;
-    const current = session;
-    toggle.disabled = true;
-    notice.hidden = true;
-    try {
-      const data = await visibility(!adminOnly);
-      if (current === session) showSettings(data);
-    } catch {
-      if (current === session) {
-        notice.textContent = '공개 설정을 변경하지 못했습니다. 다시 시도해 주세요.';
-        notice.hidden = false;
-      }
-    } finally {
-      if (current === session) toggle.disabled = false;
     }
   });
 })();
