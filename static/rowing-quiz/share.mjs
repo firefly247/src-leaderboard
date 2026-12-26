@@ -25,14 +25,7 @@ export function prepareKakao(key) {
   return kakaoLoading;
 }
 
-export function resultCard(result, grade, {
-  cardTitle = '2026 조정 상식 퀴즈',
-  scoreLabel = '나의 조정력',
-  scoreUnit = '점',
-  fileName = 'samsung-rowing-quiz-2026.png',
-  detail = `총 응답 ${(result.totalMs / 1000).toFixed(3)}초`,
-  illustration,
-} = {}) {
+export function resultCard(result, grade) {
   const canvas = document.createElement('canvas');
   canvas.width = 1000;
   canvas.height = 900;
@@ -48,22 +41,24 @@ export function resultCard(result, grade, {
   ctx.fillText('SAMSUNG ROWING CLUB / YEAR END 2026', 72, 835, 856);
   ctx.fillStyle = '#09253b';
   ctx.font = 'bold 41px system-ui, sans-serif';
-  ctx.fillText(cardTitle, 120, 215, 760);
+  ctx.fillText('2026 조정 상식 퀴즈', 120, 215, 760);
   ctx.font = 'bold 36px system-ui, sans-serif';
-  ctx.fillText(scoreLabel, 120, 290, 760);
-  const textWidth = illustration ? 440 : 760;
-  if (illustration) ctx.drawImage(illustration, 574, 287, 304, 304);
+  ctx.fillText('나의 조정력', 120, 290, 760);
   ctx.fillStyle = '#1428a0';
   ctx.font = 'bold 138px system-ui, sans-serif';
   ctx.fillText(String(result.score), 108, 471);
   const scoreWidth = ctx.measureText(String(result.score)).width;
   ctx.font = 'bold 44px system-ui, sans-serif';
-  ctx.fillText(scoreUnit, 124 + scoreWidth, 471);
+  ctx.fillText('점', 124 + scoreWidth, 471);
   ctx.fillStyle = '#09253b';
   ctx.font = 'bold 52px system-ui, sans-serif';
-  ctx.fillText(grade, 120, 590, textWidth);
+  ctx.fillText(grade, 120, 590, 760);
   ctx.font = '32px system-ui, sans-serif';
-  ctx.fillText(detail, 120, 669, 760);
+  ctx.fillText(`총 응답 ${(result.totalMs / 1000).toFixed(3)}초`, 120, 669, 760);
+  return canvasCardFile(canvas, 'samsung-rowing-quiz-2026.png');
+}
+
+export function canvasCardFile(canvas, fileName) {
   return new Promise(resolve => canvas.toBlob(blob => {
     resolve(blob ? new File([blob], fileName, {type: 'image/png'}) : null);
   }, 'image/png'));

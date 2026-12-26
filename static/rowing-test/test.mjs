@@ -1,5 +1,6 @@
 import { getResult, questions } from "./questions.mjs?v=4";
-import { downloadCard, prepareKakao, resultCard, shareResult } from "../rowing-quiz/share.mjs?v=20261217-03";
+import { downloadCard, prepareKakao, shareResult } from "../rowing-quiz/share.mjs?v=20261217-04";
+import { renderIndexCard } from "./result-card.mjs?v=1";
 
 const intro = document.querySelector("#intro");
 const access = document.querySelector("#access");
@@ -16,6 +17,8 @@ const choices = document.querySelector("#choices");
 const previous = document.querySelector("#previous");
 const next = document.querySelector("#next");
 const resultTitle = document.querySelector("#result-title");
+const resultSummary = document.querySelector("#result-summary");
+const resultPreview = document.querySelector("#result-preview");
 const resultType = document.querySelector("#result-type");
 const resultDescription = document.querySelector("#result-description");
 const resultScore = document.querySelector("#score");
@@ -98,6 +101,7 @@ function startTest() {
   answers = [];
   attemptId = crypto.randomUUID();
   cardPreparation = null;
+  clearResultPreview();
   saveMessage.hidden = true;
   intro.hidden = true;
   result.hidden = true;
@@ -152,6 +156,8 @@ answerForm.addEventListener("submit", async (event) => {
 
 function showResult(score) {
   const outcome = getResult(score);
+  clearResultPreview();
+  resultSummary.classList.remove("result-summary-accessible");
   resultType.textContent = outcome.title;
   resultDescription.textContent = outcome.description;
   resultScore.textContent = outcome.score;
@@ -159,8 +165,15 @@ function showResult(score) {
   intro.hidden = true;
   quiz.hidden = true;
   result.hidden = false;
-  resultTitle.focus();
+  resultTitle.focus({ preventScroll: true });
   prepareResultActions(outcome);
+}
+
+function clearResultPreview() {
+  const url = resultPreview.getAttribute("src");
+  if (url) URL.revokeObjectURL(url);
+  resultPreview.removeAttribute("src");
+  resultPreview.hidden = true;
 }
 
 async function prepareResultActions(outcome) {
@@ -173,14 +186,10 @@ async function prepareResultActions(outcome) {
   const file = resultIllustration.decode().then(
     () => resultIllustration,
     () => undefined,
-  ).then(illustration => resultCard(outcome, outcome.title, {
-    cardTitle: "일상 속 조정지수",
-    scoreLabel: "나의 조정지수",
-    scoreUnit: "/ 30점",
-    fileName: "samsung-rowing-index-2026.png",
-    detail: outcome.description,
-    illustration,
-  })).catch(() => null);
+  ).then(illustration => {
+    if (cardPreparation !== readiness) return null;
+    return renderIndexCard(outcome, illustration);
+  }).catch(() => null);
   const readiness = Promise.all([file, prepareKakao(window.ROWING_QUIZ_CONFIG?.kakaoShareKey)]);
   cardPreparation = readiness;
   const [image, kakao] = await readiness;
@@ -188,7 +197,11 @@ async function prepareResultActions(outcome) {
 
   saveCard.disabled = !image;
   saveCard.onclick = image ? () => downloadCard(image) : null;
-  if (!image) {
+  if (image) {
+    resultPreview.src = URL.createObjectURL(image);
+    resultPreview.hidden = false;
+    resultSummary.classList.add("result-summary-accessible");
+  } else {
     shareMessage.textContent = "이 브라우저에서 결과 이미지를 만들 수 없습니다.";
     shareMessage.hidden = false;
   }
