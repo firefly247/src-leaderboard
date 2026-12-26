@@ -494,15 +494,17 @@ let memberInfoDraft=null;
 function canOpenClubTab(tab){
   if(tab==='admin')return Boolean(state.adminUserId);
   if(tab==='operations')return Boolean(state.operatorUserId);
-  return tab==='home'||Boolean(state.memberUserId)&&['ergo','competition','athletes','training','race-lineup','request'].includes(tab);
+  return ['home','rowing-quiz','rowing-test'].includes(tab)||Boolean(state.memberUserId)&&['ergo','competition','athletes','training','race-lineup','request'].includes(tab);
 }
 function openClubTab(tab,adminView='add'){
   if(!canOpenClubTab(tab))return;
   setHeaderMenuOpen(false);
   document.querySelectorAll('.tab-button').forEach(button=>button.classList.toggle('is-active',button.dataset.tab===tab));
-  document.querySelectorAll('.tab-panel').forEach(panel=>panel.classList.toggle('is-active',panel.dataset.panel===tab));
+  const event=tab==='rowing-quiz'||tab==='rowing-test';
+  document.querySelectorAll('.tab-panel').forEach(panel=>panel.classList.toggle('is-active',panel.dataset.panel===(event?'club-event':tab)));
   history.replaceState(null,'','#'+tab);
   window.ClubOperations?.route(tab);
+  window.ClubEventPanel?.show(event?tab:null);
   if(tab==='admin')return loadAdmin(adminView);
 }
 function syncClubRoute(){
@@ -510,6 +512,7 @@ function syncClubRoute(){
   const notice=$('#sharedOperationsNotice');
   notice.hidden=!(sharedPost&&requested==='operations'&&tab==='home');
   if(!notice.hidden)notice.textContent=state.memberUserId?'동호회 운영 게시물은 관리자와 임원진만 열 수 있습니다.':'공유 게시물을 보려면 운영진 계정으로 로그인해 주세요.';
+  if(tab==='rowing-quiz'||tab==='rowing-test'){openClubTab(tab);return;}
   if(!document.querySelector(`[data-panel="${tab}"]`)?.classList.contains('is-active'))document.querySelector(`[data-tab="${tab}"]`).click();
   else if(requested!==tab&&!sharedPost)history.replaceState(null,'','#home');
 }

@@ -8,6 +8,10 @@
 * { box-sizing: border-box; }
 [hidden] { display: none; }
 body { margin: 0; }
+.club-event-embedded { background: transparent; }
+.club-event-embedded body { display: flow-root; }
+.club-event-embedded .test-header { display: none; }
+.club-event-embedded .test-card { width: min(100%, 600px); }
 
 .test-header, .test-card {
   width: min(100% - 28px, 600px);

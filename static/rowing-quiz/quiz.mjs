@@ -9,6 +9,7 @@ const welcome = app.firstElementChild.cloneNode(true);
 welcome.hidden = false;
 const client = window.ClubApi?.client;
 const preview = ['localhost', '127.0.0.1'].includes(location.hostname) && window.ROWING_QUIZ_PREVIEW;
+const embedded = document.documentElement.classList.contains('club-event-embedded');
 const errors = {
   quiz_closed: '응시 접수가 마감되었거나 아직 열리지 않았습니다.',
   quiz_member_required: '승인된 삼성조정클럽 회원 계정으로 로그인해 주세요.',
@@ -63,7 +64,7 @@ function mount(view, body, heading) {
   if (heading && change) {
     heading.tabIndex = -1;
     heading.focus({preventScroll: true});
-    window.scrollTo(0, 0);
+    (embedded ? window.parent : window).scrollTo(0, 0);
   }
 }
 
@@ -163,6 +164,10 @@ function showWelcome(context, intro = '') {
       : context.phase === 'scheduled' ? `한국시간 ${date(context.opensAt)}에 응시가 열립니다.`
         : '접수가 종료됐습니다. 로그인하면 이전 결과를 확인할 수 있습니다.');
     const login = button('카카오로 클럽 로그인', async () => {
+      if (embedded) {
+        await window.parent.ClubMembership.login();
+        return;
+      }
       login.disabled = true;
       try {
         const {error} = await client.auth.signInWithOAuth({
@@ -181,6 +186,7 @@ function showWelcome(context, intro = '') {
     message.textContent = '클럽 홈페이지에서 가입을 신청하거나 운영진의 회원 승인 상태를 확인해 주세요.';
     const home = node('a', '클럽 홈페이지에서 확인', 'button');
     home.href = '../../';
+    home.target = '_top';
     actions.append(home);
   } else if (context.phase) {
     message.textContent = context.phase === 'scheduled' ? `한국시간 ${date(context.opensAt)}에 응시가 열립니다.`
@@ -413,7 +419,7 @@ function showList(admin, page = 0, notice = '') {
   const {body, heading} = section(admin ? '응시 이력' : '이벤트 순위', 'listing');
   const message = status('결과를 불러오는 중…');
   const back = node('a', '돌아가기', 'button');
-  back.href = './?entry=1&v=20261217-12';
+  back.href = './?entry=1&v=20261217-13';
   body.append(message, back);
   mount(view, body, heading);
   request(view, {p_page: page}).then(data => {
@@ -467,6 +473,7 @@ function render(data) {
     body.append(status('이벤트가 열리면 클럽 홈페이지에서 공지할게요.'));
     const home = node('a', '클럽 홈페이지', 'button');
     home.href = '../../';
+    home.target = '_top';
     body.append(home);
     mount('locked', body, heading);
   } else if (data.state === 'active') showQuestion(data);
@@ -504,6 +511,10 @@ async function init() {
       if (!code) throw new Error();
       const {error} = await client.auth.exchangeCodeForSession(code);
       if (error) throw error;
+      if (!embedded) {
+        location.replace(new URL('../../#rowing-quiz', location.href));
+        return;
+      }
     } catch {
       showWelcome({phase: 'open', signedIn: false}, '카카오 로그인 요청이 만료되었거나 취소됐습니다. 다시 시도해 주세요.');
       return;

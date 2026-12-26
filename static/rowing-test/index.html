@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-club-event="rowing-test">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="내 일상은 얼마나 조정에 물들었나? 삼성조정클럽의 10문항 조정력 테스트에서 내 유형을 확인해 보세요.">
   <title>조정력 테스트 | 삼성조정클럽</title>
   <link rel="icon" type="image/png" href="../icons/club-192.png">
-  <link rel="stylesheet" href="./test.css?v=4">
+  <link rel="stylesheet" href="./test.css?v=5">
+  <script defer src="../club-event-body.js?v=1"></script>
   <script defer src="../vendor/supabase-2.118.0.js"></script>
   <script defer src="../backend-config.js"></script>
   <script defer src="../supabase-backend.js"></script>
@@ -18,7 +19,7 @@
     <section id="access" class="card-body" aria-labelledby="access-title">
       <h1 id="access-title">조정력 테스트</h1>
       <p id="access-message" role="status">참여 권한을 확인합니다.</p>
-      <a class="secondary" href="../../#home">삼성조정클럽 홈으로</a>
+      <a class="secondary" href="../../#home" target="_top">삼성조정클럽 홈으로</a>
       <noscript><p>테스트를 시작하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
     </section>
     <section id="intro" aria-labelledby="intro-title" hidden>
@@ -60,7 +61,7 @@
       <div class="card-body result-details">
         <p id="result-description"></p>
         <div class="actions">
-          <a class="secondary" href="../../#home">홈으로</a>
+          <a class="secondary" href="../../#home" target="_top">홈으로</a>
           <button id="restart" class="primary" type="button">다시 풀기</button>
         </div>
       </div>

@@ -13,7 +13,7 @@ test('home event checks member entry without exposing a visibility control', asy
   assert.doesNotMatch(home, /clubQuizVisibilityToggle/);
   const card = {hidden: true};
   const notice = {hidden: true};
-  const open = {href: 'https://example.com/src-leaderboard/static/rowing-quiz/?entry=1&v=20261217-12',
+  const open = {href: 'https://example.com/src-leaderboard/#rowing-quiz',
     addEventListener(type, callback) { this[type] = callback; }};
   const nodes = {clubQuizEvent: card, clubQuizOpen: open, clubQuizNotice: notice};
   const document = {

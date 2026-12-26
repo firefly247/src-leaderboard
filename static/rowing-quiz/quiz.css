@@ -29,6 +29,10 @@ p { line-height: 1.6; }
 .brand img { border-radius: 6px; }
 .event-name { color: var(--accent); font-weight: 700; font-size: .875rem; }
 main { padding-block: 18px 28px; min-height: 70vh; }
+.club-event-embedded { background: transparent; }
+.club-event-embedded body { display: flow-root; }
+.club-event-embedded .site-header { display: none; }
+.club-event-embedded main { width: min(100%, 980px); padding-top: 0; min-height: 0; }
 .welcome { display: grid; gap: 12px; }
 .hero { position: relative; isolation: isolate; overflow: hidden; container-type: inline-size; background: var(--ink); border-radius: 20px; height: 148px; align-self: start; display: flex; align-items: end; color: #fff; }
 .hero::before, .hero img { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -70,6 +74,7 @@ main { padding-block: 18px 28px; min-height: 70vh; }
 .time-fill { height: 100%; background: #00788b; transform-origin: left; }
 .question-photo { display: block; width: 100%; height: auto; border-radius: 10px; background: #e3edf4; object-fit: contain; }
 .question-photo-portrait { width: auto; max-width: 100%; height: clamp(140px, 32svh, 240px); margin-inline: auto; }
+.club-event-embedded .question-photo-portrait { height: clamp(140px, 40vw, 240px); }
 .question h1 { margin: 12px 0; font-size: clamp(1.25rem, 4.7vw, 1.75rem); line-height: 1.33; letter-spacing: -.038em; overflow-wrap: anywhere; word-break: keep-all; }
 .choices { display: grid; gap: 7px; }
 .choice { width: 100%; justify-content: start; text-align: left; min-height: 46px; }
