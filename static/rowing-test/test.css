@@ -110,8 +110,10 @@ button:disabled { opacity: .52; cursor: default; }
 #ranking-status:empty { margin: 0; }
 .ranking-list { display: grid; gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
 .ranking-list > li { border: 1px solid #d9e4f0; border-radius: 10px; }
-.ranking-list summary { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; min-height: 46px; cursor: pointer; }
+.ranking-list summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; min-height: 46px; cursor: pointer; }
 .ranking-list summary strong { color: #1428a0; text-decoration: underline; overflow-wrap: anywhere; }
+.ranking-member { display: grid; gap: 2px; }
+.ranking-grade { color: #38576d; font-size: .8125rem; word-break: keep-all; overflow-wrap: anywhere; }
 .ranking-answer-status { margin: 0; padding: 0 12px 12px; font-size: .875rem; }
 .ranking-answers { margin: 0; padding: 0 14px 12px 36px; font-size: .875rem; }
 .ranking-answers li + li { margin-top: 8px; }

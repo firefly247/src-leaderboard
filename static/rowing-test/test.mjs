@@ -1,7 +1,7 @@
 import { getResult, questions } from "./questions.mjs?v=5";
 import { downloadCard, prepareKakao, shareResult } from "../rowing-quiz/share.mjs?v=20261217-04";
 import { renderIndexCard } from "./result-card.mjs?v=3";
-import { bindRankings } from "./rankings.mjs?v=1";
+import { bindRankings } from "./rankings.mjs?v=2";
 
 const intro = document.querySelector("#intro");
 const access = document.querySelector("#access");

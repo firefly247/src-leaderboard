@@ -1,4 +1,4 @@
-import { questions } from "./questions.mjs?v=5";
+import { getResult, questions } from "./questions.mjs?v=5";
 
 export function bindRankings(client, accessText) {
   const panel = document.querySelector("#rankings");
@@ -20,13 +20,19 @@ export function bindRankings(client, accessText) {
     const row = document.createElement("li");
     const details = document.createElement("details");
     const summary = document.createElement("summary");
+    const memberInfo = document.createElement("span");
+    memberInfo.className = "ranking-member";
     const member = document.createElement("strong");
     member.textContent = name;
+    const grade = document.createElement("span");
+    grade.className = "ranking-grade";
+    grade.textContent = getResult(score).title;
+    memberInfo.append(member, grade);
     const placing = document.createElement("span");
     placing.textContent = `${rank}위`;
     const points = document.createElement("span");
     points.textContent = `${score}점`;
-    summary.append(placing, member, points);
+    summary.append(placing, memberInfo, points);
     const detailStatus = document.createElement("p");
     detailStatus.className = "ranking-answer-status";
     detailStatus.setAttribute("role", "status");
