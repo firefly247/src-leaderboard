@@ -2,7 +2,7 @@
   const panel = document.querySelector('[data-panel="club-event"]');
   const events = {
     'rowing-quiz': { title: '조정력 고사', src: 'static/rowing-quiz/?entry=1&v=20261217-13' },
-    'rowing-test': { title: '조정력 테스트', src: 'static/rowing-test/?v=6' },
+    'rowing-test': { title: '조정력 테스트', src: 'static/rowing-test/?v=7' },
   };
   let current;
   let observer;

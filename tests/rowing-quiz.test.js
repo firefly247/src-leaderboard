@@ -85,6 +85,49 @@ test('the rowing test visibility is independent and can only be changed by admin
   }
 });
 
+test('rowing test records every completion privately and returns only the current member’s latest score', {
+  skip: !pglite && 'Set ROWING_QUIZ_PGLITE to the path to @electric-sql/pglite dist/index.js',
+}, async () => {
+  const {actors, quizDatabase} = await import('./fixtures/rowing-quiz-db.mjs');
+  const {db} = await quizDatabase(pglite);
+  const first = '00000000-0000-0000-0000-000000000011';
+  const second = '00000000-0000-0000-0000-000000000012';
+  try {
+    for (const migration of ['20261217190000_rowing_test_visibility', '20261217200000_rowing_test_history']) {
+      await db.exec(await readFile(`supabase/migrations/${migration}.sql`, 'utf8'));
+    }
+    async function history(actor, id = null, answers = null) {
+      return db.transaction(async transaction => {
+        await transaction.exec(actor ? 'set local role authenticated' : 'set local role anon');
+        await transaction.query("select set_config('request.jwt.claim.sub', $1, true)", [actor ?? '']);
+        const {rows} = await transaction.query('select public.rowing_test_history($1, $2) as history', [id, answers]);
+        return rows[0].history;
+      });
+    }
+    const {member, other, admin, unlinked} = actors;
+    assert.equal((await history(member)).score, null);
+    await assert.rejects(history(null), /permission denied/);
+    assert.equal((await history(unlinked, first, Array(10).fill(3))).canOpen, false);
+    await assert.rejects(history(member, first, [1, 2]), /rowing_test_invalid_attempt/);
+    await assert.rejects(history(member, first, [4, ...Array(9).fill(0)]), /rowing_test_invalid_attempt/);
+    await assert.rejects(history(member, first, [null, ...Array(9).fill(0)]), /rowing_test_invalid_attempt/);
+    assert.equal((await history(member, first, Array(10).fill(0))).score, 0);
+    assert.equal((await history(member, second, Array(10).fill(3))).score, 30);
+    assert.equal((await history(member, first, Array(10).fill(2))).score, 0);
+    assert.equal((await history(member)).score, 30);
+    assert.equal((await history(admin)).score, null);
+    assert.equal((await history(other)).score, null);
+    assert.equal((await history(other, first, Array(10).fill(1))).score, 10);
+    await db.exec('update rowing_quiz.test_visibility set admin_only = true');
+    assert.equal((await history(member)).canOpen, false);
+    assert.equal((await history(member, second, Array(10).fill(3))).score, undefined);
+    assert.equal((await history(admin)).canOpen, true);
+    assert.equal((await db.query('select count(*)::int as count from rowing_quiz.test_attempts')).rows[0].count, 3);
+  } finally {
+    await db.close();
+  }
+});
+
 test('event assets and review tooling stay separate from the answer bank', async () => {
   const {photos} = await import('../static/rowing-quiz/photos.mjs');
   const {sampleQuestions} = await import('./fixtures/rowing-quiz-db.mjs');

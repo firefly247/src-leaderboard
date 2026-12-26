@@ -18,45 +18,48 @@ const resultTitle = document.querySelector("#result-title");
 const resultDescription = document.querySelector("#result-description");
 const resultScore = document.querySelector("#score");
 const resultIllustration = document.querySelector("#result-illustration");
-const scoreStorageKey = "samsung-rowing-test:last-score";
+const saveMessage = document.querySelector("#save-message");
+const client = window.ClubApi?.client;
 
 let questionIndex = 0;
 let answers = [];
-let lastScore = readLastScore();
+let attemptId;
+let lastScore = null;
+let saving = false;
 progress.max = questions.length;
+
+function accessText(data) {
+  return data.adminOnly
+    ? "아직 오픈 전입니다. 이벤트가 열리면 공지할게요."
+    : "승인된 삼성조정클럽 회원 계정으로 로그인해 주세요.";
+}
 
 async function checkAccess() {
   try {
-    const client = window.ClubApi.client;
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     if (sessionError) throw sessionError;
     if (!sessionData.session) {
       accessMessage.textContent = "클럽 홈페이지에서 회원 로그인 후 참여해 주세요.";
       return;
     }
-    const { data, error } = await client.rpc("rowing_test_visibility");
+    const userId = sessionData.session.user.id;
+    client.auth.onAuthStateChange((_event, session) => {
+      if (session?.user.id !== userId) location.reload();
+    });
+    const { data, error } = await client.rpc("rowing_test_history");
     if (error) throw error;
     if (!data.canOpen) {
-      accessMessage.textContent = data.adminOnly
-        ? "아직 오픈 전입니다. 이벤트가 열리면 공지할게요."
-        : "승인된 삼성조정클럽 회원 계정으로 로그인해 주세요.";
+      accessMessage.textContent = accessText(data);
       return;
     }
+    lastScore = data.score;
+    start.disabled = false;
+    start.hidden = lastScore !== null;
+    completedActions.hidden = lastScore === null;
     access.hidden = true;
     intro.hidden = false;
   } catch {
-    accessMessage.textContent = "공개 상태를 확인하지 못했습니다. 새로고침해 주세요.";
-  }
-}
-
-function readLastScore() {
-  try {
-    const savedScore = localStorage.getItem(scoreStorageKey);
-    if (savedScore === null) return null;
-    const score = Number(savedScore);
-    return Number.isInteger(score) && score >= 0 && score <= questions.length * 3 ? score : null;
-  } catch {
-    return null;
+    accessMessage.textContent = "참여 권한과 응시 이력을 불러오지 못했습니다. 새로고침해 주세요.";
   }
 }
 
@@ -87,6 +90,8 @@ function showQuestion() {
 function startTest() {
   questionIndex = 0;
   answers = [];
+  attemptId = crypto.randomUUID();
+  saveMessage.hidden = true;
   intro.hidden = true;
   result.hidden = true;
   quiz.hidden = false;
@@ -94,9 +99,6 @@ function startTest() {
 }
 
 start.addEventListener("click", startTest);
-start.disabled = false;
-start.hidden = lastScore !== null;
-completedActions.hidden = lastScore === null;
 document.querySelector("#view-result").addEventListener("click", () => showResult(lastScore));
 document.querySelector("#retake").addEventListener("click", startTest);
 document.querySelector("#restart").addEventListener("click", startTest);
@@ -105,9 +107,9 @@ previous.addEventListener("click", () => {
   showQuestion();
 });
 
-answerForm.addEventListener("submit", (event) => {
+answerForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (answers[questionIndex] === undefined) return;
+  if (saving || answers[questionIndex] === undefined) return;
 
   if (questionIndex < questions.length - 1) {
     questionIndex += 1;
@@ -115,13 +117,30 @@ answerForm.addEventListener("submit", (event) => {
     return;
   }
 
-  lastScore = answers.reduce((total, choiceIndex) => total + choiceIndex, 0);
+  saving = true;
+  previous.disabled = true;
+  next.disabled = true;
+  choices.querySelectorAll("input").forEach((radio) => { radio.disabled = true; });
+  saveMessage.textContent = "결과 저장 중…";
+  saveMessage.hidden = false;
   try {
-    localStorage.setItem(scoreStorageKey, String(lastScore));
+    const { data, error } = await client.rpc("rowing_test_history", { p_attempt_id: attemptId, p_answers: answers });
+    if (error) throw error;
+    if (!data.canOpen) {
+      saveMessage.textContent = accessText(data);
+      return;
+    }
+    lastScore = data.score;
+    showResult(lastScore);
   } catch {
-    // The result can still be displayed when browser storage is unavailable.
+    saveMessage.textContent = "결과를 저장하지 못했습니다. 다시 시도해 주세요.";
+  } finally {
+    saving = false;
+    if (!quiz.hidden) {
+      next.textContent = "저장 다시 시도";
+      next.disabled = false;
+    }
   }
-  showResult(lastScore);
 });
 
 function showResult(score) {
