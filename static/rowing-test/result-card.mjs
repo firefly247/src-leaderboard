@@ -2,7 +2,7 @@ import { canvasCardFile } from "../rowing-quiz/share.mjs?v=20261217-04";
 
 const fontFamily = 'system-ui, "Malgun Gothic", sans-serif';
 
-export function renderIndexCard(outcome, illustration) {
+export function renderIndexCard(outcome, illustration, heading) {
   const canvas = document.createElement("canvas");
   canvas.width = 800;
   canvas.height = 1000;
@@ -27,7 +27,7 @@ export function renderIndexCard(outcome, illustration) {
   ctx.fillText("일상 속 조정지수", center, 76, 680);
   ctx.fillStyle = "#fff";
   ctx.font = `bold 52px ${fontFamily}`;
-  ctx.fillText("나의 조정지수", center, 151, 680);
+  ctx.fillText(heading, center, 151, 680);
 
   ctx.fillStyle = "#bce8ef";
   ctx.textAlign = "left";

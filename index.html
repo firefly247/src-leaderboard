@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="static/style.css?v=20261123-10">
   <link rel="stylesheet" href="static/member-auth.css?v=20261103-03">
   <link rel="stylesheet" href="static/admin-notifications.css?v=20261103-01">
-  <link rel="stylesheet" href="static/club-home.css?v=20261217-08">
+  <link rel="stylesheet" href="static/club-home.css?v=20261217-09">
 </head>
 <body>
   <header class="site-header">
@@ -42,9 +42,9 @@
   <main class="page-shell">
     <div id="statusMessage" class="status-message" role="status" hidden></div>
     <section class="tab-panel is-active club-home" data-panel="home" aria-label="삼성조정클럽 소개">
-      <section class="club-events" aria-labelledby="clubEventsTitle">
+      <section id="clubEvents" class="club-events" aria-labelledby="clubEventsTitle" hidden>
         <p id="clubEventsTitle">2026 연말 이벤트</p>
-        <div id="clubQuizEvent" hidden>
+        <div id="clubQuizEvent">
           <a id="clubQuizOpen" class="club-event-link" href="#rowing-quiz" aria-labelledby="clubQuizTitle">
             <div>
               <h2 id="clubQuizTitle">조정 상식 퀴즈</h2>
@@ -177,8 +177,8 @@
   <script src="static/vendor/markdown-it-15.0.3.js"></script>
   <script src="static/vendor/easymde-2.21.0.min.js"></script>
   <script src="static/club-operations.js?v=20261123-08"></script>
-  <script src="static/club-event-panel.js?v=5"></script>
-  <script src="static/rowing-quiz/home-event.js?v=20261217-06"></script>
+  <script src="static/club-event-panel.js?v=6"></script>
+  <script src="static/rowing-quiz/home-event.js?v=20261217-07"></script>
   <script src="static/supabase-member-auth.js?v=20261206-01"></script>
 </body>
 </html>

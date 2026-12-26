@@ -11,11 +11,12 @@ test('home event checks member entry without exposing a visibility control', asy
   const script = await readFile('static/rowing-quiz/home-event.js', 'utf8');
   const home = await readFile('index.html', 'utf8');
   assert.doesNotMatch(home, /clubQuizVisibilityToggle/);
+  assert.match(home, /<section id="clubEvents"[^>]* hidden>[\s\S]*?id="clubQuizOpen"[\s\S]*?href="#rowing-test"[\s\S]*?<\/section>/);
   const card = {hidden: true};
   const notice = {hidden: true};
   const open = {href: 'https://example.com/src-leaderboard/#rowing-quiz',
     addEventListener(type, callback) { this[type] = callback; }};
-  const nodes = {clubQuizEvent: card, clubQuizOpen: open, clubQuizNotice: notice};
+  const nodes = {clubEvents: card, clubQuizOpen: open, clubQuizNotice: notice};
   const document = {
     querySelector(selector) { return nodes[selector.slice(1)]; },
     addEventListener(type, callback) { this[type] = callback; },
@@ -85,7 +86,7 @@ test('the rowing test visibility is independent and can only be changed by admin
   }
 });
 
-test('rowing test records every completion privately and returns only the current member’s latest score', {
+test('rowing test keeps personal history and publishes only the best result and its selections to eligible members', {
   skip: !pglite && 'Set ROWING_QUIZ_PGLITE to the path to @electric-sql/pglite dist/index.js',
 }, async () => {
   const {actors, quizDatabase} = await import('./fixtures/rowing-quiz-db.mjs');
@@ -96,17 +97,24 @@ test('rowing test records every completion privately and returns only the curren
     for (const migration of ['20261217190000_rowing_test_visibility', '20261217200000_rowing_test_history']) {
       await db.exec(await readFile(`supabase/migrations/${migration}.sql`, 'utf8'));
     }
-    async function history(actor, id = null, answers = null) {
+    await db.query('insert into rowing_quiz.test_attempts (user_id, attempt_id, score) values ($1, $2, 20)', [actors.other, second]);
+    await db.exec(await readFile('supabase/migrations/20261217210000_rowing_test_rankings.sql', 'utf8'));
+    async function rpc(actor, sql, args) {
       return db.transaction(async transaction => {
         await transaction.exec(actor ? 'set local role authenticated' : 'set local role anon');
         await transaction.query("select set_config('request.jwt.claim.sub', $1, true)", [actor ?? '']);
-        const {rows} = await transaction.query('select public.rowing_test_history($1, $2) as history', [id, answers]);
-        return rows[0].history;
+        return (await transaction.query(sql, args)).rows[0].data;
       });
     }
+    const history = (actor, id = null, answers = null) => rpc(actor, 'select public.rowing_test_history($1, $2) as data', [id, answers]);
+    const rankings = (actor, name = null) => rpc(actor, 'select public.rowing_test_rankings($1) as data', [name]);
     const {member, other, admin, unlinked} = actors;
     assert.equal((await history(member)).score, null);
+    assert.equal((await history(member)).memberName, '미리보기 회원');
     await assert.rejects(history(null), /permission denied/);
+    await assert.rejects(rankings(null), /permission denied/);
+    assert.equal((await rankings(unlinked)).entries, undefined);
+    assert.equal((await rankings(unlinked, '두 번째 회원')).attempt, undefined);
     assert.equal((await history(unlinked, first, Array(10).fill(3))).canOpen, false);
     await assert.rejects(history(member, first, [1, 2]), /rowing_test_invalid_attempt/);
     await assert.rejects(history(member, first, [4, ...Array(9).fill(0)]), /rowing_test_invalid_attempt/);
@@ -116,13 +124,25 @@ test('rowing test records every completion privately and returns only the curren
     assert.equal((await history(member, first, Array(10).fill(2))).score, 0);
     assert.equal((await history(member)).score, 30);
     assert.equal((await history(admin)).score, null);
-    assert.equal((await history(other)).score, null);
+    assert.equal((await history(other)).score, 20);
     assert.equal((await history(other, first, Array(10).fill(1))).score, 10);
+    assert.equal((await history(admin, first, Array(10).fill(3))).score, 30);
+    assert.deepEqual((await rankings(member)).entries, [
+      {name: '미리보기 관리자', rank: 1, score: 30},
+      {name: '미리보기 회원', rank: 1, score: 30},
+      {name: '두 번째 회원', rank: 3, score: 20},
+    ]);
+    assert.deepEqual((await rankings(other, '미리보기 회원')).attempt, {score: 30, selections: Array(10).fill(3)});
+    assert.deepEqual((await rankings(member, '두 번째 회원')).attempt, {score: 20, selections: null});
+    assert.equal((await rankings(member, '없는 회원')).attempt, null);
     await db.exec('update rowing_quiz.test_visibility set admin_only = true');
     assert.equal((await history(member)).canOpen, false);
     assert.equal((await history(member, second, Array(10).fill(3))).score, undefined);
     assert.equal((await history(admin)).canOpen, true);
-    assert.equal((await db.query('select count(*)::int as count from rowing_quiz.test_attempts')).rows[0].count, 3);
+    assert.equal((await rankings(member)).entries, undefined);
+    assert.equal((await rankings(member, '미리보기 관리자')).attempt, undefined);
+    assert.equal((await rankings(admin)).entries.length, 3);
+    assert.equal((await db.query('select count(*)::int as count from rowing_quiz.test_attempts')).rows[0].count, 5);
   } finally {
     await db.close();
   }

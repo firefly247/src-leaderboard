@@ -1,6 +1,7 @@
 import { getResult, questions } from "./questions.mjs?v=5";
 import { downloadCard, prepareKakao, shareResult } from "../rowing-quiz/share.mjs?v=20261217-04";
-import { renderIndexCard } from "./result-card.mjs?v=2";
+import { renderIndexCard } from "./result-card.mjs?v=3";
+import { bindRankings } from "./rankings.mjs?v=1";
 
 const intro = document.querySelector("#intro");
 const access = document.querySelector("#access");
@@ -34,6 +35,7 @@ let questionIndex = 0;
 let answers = [];
 let attemptId;
 let lastScore = null;
+let memberName = "";
 let saving = false;
 let cardPreparation;
 progress.max = questions.length;
@@ -64,6 +66,7 @@ async function checkAccess() {
       return;
     }
     lastScore = data.score;
+    memberName = data.memberName;
     start.disabled = false;
     start.hidden = lastScore !== null;
     viewResult.hidden = lastScore === null;
@@ -145,6 +148,7 @@ answerForm.addEventListener("submit", async (event) => {
       return;
     }
     lastScore = data.score;
+    memberName = data.memberName;
     showResult(lastScore);
   } catch {
     saveMessage.textContent = "결과를 저장하지 못했습니다. 다시 시도해 주세요.";
@@ -161,6 +165,7 @@ function showResult(score) {
   const outcome = getResult(score);
   clearResultPreview();
   resultSummary.classList.remove("result-summary-accessible");
+  resultTitle.textContent = `${memberName || "관리자"}님의 조정지수`;
   resultType.textContent = outcome.title;
   resultDescription.textContent = outcome.description;
   resultScore.textContent = outcome.score;
@@ -191,7 +196,7 @@ async function prepareResultActions(outcome) {
     () => undefined,
   ).then(illustration => {
     if (cardPreparation !== readiness) return null;
-    return renderIndexCard(outcome, illustration);
+    return renderIndexCard(outcome, illustration, resultTitle.textContent);
   }).catch(() => null);
   const readiness = Promise.all([file, prepareKakao(window.ROWING_QUIZ_CONFIG?.kakaoShareKey)]);
   cardPreparation = readiness;
@@ -222,6 +227,7 @@ async function prepareResultActions(outcome) {
   };
 }
 
+bindRankings(client, accessText);
 checkAccess();
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) location.reload();
