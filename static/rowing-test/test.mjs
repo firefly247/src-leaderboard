@@ -1,6 +1,6 @@
 import { getResult, questions } from "./questions.mjs?v=5";
-import { downloadCard, prepareKakao, shareResult } from "../rowing-quiz/share.mjs?v=20261217-04";
-import { renderIndexCard } from "./result-card.mjs?v=3";
+import { downloadCard, shareResult } from "../rowing-quiz/share.mjs?v=20261217-04";
+import { renderIndexCard } from "./result-card.mjs?v=4";
 import { bindRankings } from "./rankings.mjs?v=2";
 
 const intro = document.querySelector("#intro");
@@ -191,21 +191,23 @@ async function prepareResultActions(outcome) {
   saveCard.onclick = null;
   shareCard.onclick = null;
 
-  const file = resultIllustration.decode().then(
+  const readiness = resultIllustration.decode().then(
     () => resultIllustration,
     () => undefined,
   ).then(illustration => {
     if (cardPreparation !== readiness) return null;
     return renderIndexCard(outcome, illustration, resultTitle.textContent);
   }).catch(() => null);
-  const readiness = Promise.all([file, prepareKakao(window.ROWING_QUIZ_CONFIG?.kakaoShareKey)]);
   cardPreparation = readiness;
-  const [image, kakao] = await readiness;
+  const images = await readiness;
   if (cardPreparation !== readiness) return;
 
+  const image = images?.downloadImage;
   saveCard.disabled = !image;
   saveCard.onclick = image ? () => downloadCard(image) : null;
   if (image) {
+    resultPreview.width = images.width;
+    resultPreview.height = images.height;
     resultPreview.src = URL.createObjectURL(image);
     resultPreview.hidden = false;
     resultSummary.classList.add("result-summary-accessible");
@@ -215,7 +217,7 @@ async function prepareResultActions(outcome) {
   }
   shareCard.disabled = false;
   shareCard.onclick = async () => {
-    const message = await shareResult(outcome, outcome.title, image, kakao, {
+    const message = await shareResult(outcome, outcome.title, images?.shareImage, null, {
       title: "일상 속 조정지수 | 삼성조정클럽",
       eventUrl: new URL("./", import.meta.url).href,
       actionLabel: "내 조정지수 알아보기",
