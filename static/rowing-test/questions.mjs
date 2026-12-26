@@ -92,9 +92,11 @@ export const questions = [
 ];
 
 const types = [
-  { minimum: 24, title: "삼조클 스카우터", description: "오늘도 길에서 새 크루를 발견했다." },
+  { minimum: 26, title: "삼조클 스카우터", description: "오늘도 길에서 새 크루를 발견했다." },
+  { minimum: 21, title: "조정 덕후", description: "인스타에 조정 영상이 뜨면 나도 모르게 자세부터 본다." },
   { minimum: 16, title: "주말 크루", description: "토요일 약속은 일단 훈련 시간부터 확인한다." },
-  { minimum: 8, title: "입문 로워", description: "물이 좋으면 한 번쯤 타 보고 싶다." },
+  { minimum: 11, title: "입문 로워", description: "헬스장 로잉머신이 비어 있으면 5분쯤 타 본다." },
+  { minimum: 6, title: "호숫가 관찰자", description: "잔잔한 호수를 보면 여기서 배를 타면 어떨지 궁금해진다." },
   { minimum: 0, title: "육지파", description: "호수는 산책 코스, 주말 아침은 이불 속." },
 ];
 

@@ -1,4 +1,4 @@
-import { getResult, questions } from "./questions.mjs";
+import { getResult, questions } from "./questions.mjs?v=2";
 
 const intro = document.querySelector("#intro");
 const quiz = document.querySelector("#quiz");
