@@ -1,4 +1,4 @@
-import { getResult, questions } from "./questions.mjs?v=2";
+import { getResult, questions } from "./questions.mjs?v=3";
 
 const intro = document.querySelector("#intro");
 const quiz = document.querySelector("#quiz");
@@ -14,6 +14,7 @@ const next = document.querySelector("#next");
 const resultTitle = document.querySelector("#result-title");
 const resultDescription = document.querySelector("#result-description");
 const resultScore = document.querySelector("#score");
+const resultIllustration = document.querySelector("#result-illustration");
 
 let questionIndex = 0;
 let answers = [];
@@ -74,6 +75,7 @@ answerForm.addEventListener("submit", (event) => {
   resultTitle.textContent = outcome.title;
   resultDescription.textContent = outcome.description;
   resultScore.textContent = outcome.score;
+  resultIllustration.src = `./results/${outcome.illustration}.webp`;
   quiz.hidden = true;
   result.hidden = false;
   resultTitle.focus();

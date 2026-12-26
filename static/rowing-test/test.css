@@ -82,6 +82,25 @@ progress {
 button:disabled { opacity: .52; cursor: default; }
 :is(a, button, input):focus-visible { outline: 2px solid #1428a0; outline-offset: 3px; }
 
-.result-label { color: #234b77; font-weight: 750; }
-.score { margin: 22px 0; padding: 14px 18px; border-radius: 10px; background: #eaf1fc; }
-.score strong { color: #1428a0; font-size: 34px; }
+.result-portrait {
+  display: grid;
+  justify-items: center;
+  padding: clamp(26px, 7vw, 46px) 16px 12px;
+  border-radius: 19px 19px 0 0;
+  background: linear-gradient(180deg, #e5f0fa, #f5f9fc);
+  text-align: center;
+}
+.result-label { margin-bottom: 9px; color: #38576d; font-size: 15px; font-weight: 700; }
+#result-title { margin-bottom: 6px; font-size: clamp(30px, 8vw, 46px); letter-spacing: -.045em; }
+.score { margin-bottom: 6px; color: #285a71; font-size: 15px; font-weight: 700; }
+.score strong { color: #184a78; font-size: 24px; font-variant-numeric: tabular-nums; }
+#result-illustration {
+  display: block;
+  width: min(100%, 270px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.result-details { padding-top: clamp(18px, 5vw, 28px); }
+#result-description { margin-bottom: 22px; text-align: center; font-size: clamp(16px, 4vw, 19px); }

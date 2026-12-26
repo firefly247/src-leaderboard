@@ -6,8 +6,8 @@
   <meta name="description" content="내 일상은 얼마나 조정에 물들었나? 삼성조정클럽의 10문항 조정력 테스트에서 내 유형을 확인해 보세요.">
   <title>조정력 테스트 | 삼성조정클럽</title>
   <link rel="icon" type="image/png" href="../icons/club-192.png">
-  <link rel="stylesheet" href="./test.css">
-  <script type="module" src="./test.mjs?v=2"></script>
+  <link rel="stylesheet" href="./test.css?v=3">
+  <script type="module" src="./test.mjs?v=3"></script>
 </head>
 <body>
   <header class="test-header"><a href="../../#home">← 삼성조정클럽 홈</a></header>
@@ -38,14 +38,19 @@
       </form>
     </section>
 
-    <section id="result" class="card-body" aria-labelledby="result-title" hidden>
-      <p class="result-label">나의 조정력 유형</p>
-      <h1 id="result-title" tabindex="-1"></h1>
-      <p id="result-description"></p>
-      <p class="score"><strong id="score"></strong><span> / 30점</span></p>
-      <div class="actions">
-        <a class="secondary" href="../../#home">홈으로</a>
-        <button id="restart" class="primary" type="button">다시 하기</button>
+    <section id="result" aria-labelledby="result-title" hidden>
+      <div class="result-portrait">
+        <p class="result-label">나의 조정력 유형</p>
+        <h1 id="result-title" tabindex="-1"></h1>
+        <p class="score"><strong id="score"></strong><span> / 30점</span></p>
+        <img id="result-illustration" alt="" width="360" height="360" decoding="async">
+      </div>
+      <div class="card-body result-details">
+        <p id="result-description"></p>
+        <div class="actions">
+          <a class="secondary" href="../../#home">홈으로</a>
+          <button id="restart" class="primary" type="button">다시 하기</button>
+        </div>
       </div>
     </section>
   </main>
