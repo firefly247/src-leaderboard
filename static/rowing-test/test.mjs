@@ -1,0 +1,80 @@
+import { getResult, questions } from "./questions.mjs";
+
+const intro = document.querySelector("#intro");
+const quiz = document.querySelector("#quiz");
+const result = document.querySelector("#result");
+const start = document.querySelector("#start");
+const questionCount = document.querySelector("#question-count");
+const progress = document.querySelector("#progress");
+const questionTitle = document.querySelector("#question");
+const answerForm = document.querySelector("#answer-form");
+const choices = document.querySelector("#choices");
+const previous = document.querySelector("#previous");
+const next = document.querySelector("#next");
+const resultTitle = document.querySelector("#result-title");
+const resultDescription = document.querySelector("#result-description");
+const resultScore = document.querySelector("#score");
+
+let questionIndex = 0;
+let answers = [];
+progress.max = questions.length;
+
+function showQuestion() {
+  const question = questions[questionIndex];
+  progress.value = questionIndex + 1;
+  questionCount.textContent = `${questionIndex + 1} / ${questions.length}`;
+  questionTitle.textContent = question.title;
+  choices.replaceChildren(...question.choices.map((text, index) => {
+    const label = document.createElement("label");
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "answer";
+    radio.checked = answers[questionIndex] === index;
+    radio.addEventListener("change", () => {
+      answers[questionIndex] = index;
+      next.disabled = false;
+    });
+    label.append(radio, text);
+    return label;
+  }));
+  previous.disabled = questionIndex === 0;
+  next.disabled = answers[questionIndex] === undefined;
+  next.textContent = questionIndex === questions.length - 1 ? "결과 보기" : "다음";
+  questionTitle.focus();
+}
+
+function startTest() {
+  questionIndex = 0;
+  answers = [];
+  intro.hidden = true;
+  result.hidden = true;
+  quiz.hidden = false;
+  showQuestion();
+}
+
+start.addEventListener("click", startTest);
+start.disabled = false;
+document.querySelector("#restart").addEventListener("click", startTest);
+previous.addEventListener("click", () => {
+  questionIndex -= 1;
+  showQuestion();
+});
+
+answerForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (answers[questionIndex] === undefined) return;
+
+  if (questionIndex < questions.length - 1) {
+    questionIndex += 1;
+    showQuestion();
+    return;
+  }
+
+  const outcome = getResult(answers);
+  resultTitle.textContent = outcome.title;
+  resultDescription.textContent = outcome.description;
+  resultScore.textContent = outcome.score;
+  quiz.hidden = true;
+  result.hidden = false;
+  resultTitle.focus();
+});

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="내 일상은 얼마나 조정에 물들었나? 삼성조정클럽의 10문항 조정력 테스트에서 내 유형을 확인해 보세요.">
+  <title>조정력 테스트 | 삼성조정클럽</title>
+  <link rel="icon" type="image/png" href="../icons/club-192.png">
+  <link rel="stylesheet" href="./test.css">
+  <script type="module" src="./test.mjs"></script>
+</head>
+<body>
+  <header class="test-header"><a href="../../#home">← 삼성조정클럽 홈</a></header>
+  <main class="test-card">
+    <section id="intro" aria-labelledby="intro-title">
+      <img class="intro-photo" src="../club/club-water.webp" width="1280" height="960" alt="함께 노를 젓는 삼성조정클럽 크루">
+      <div class="card-body">
+        <h1 id="intro-title">조정력 테스트</h1>
+        <p class="intro-question">내 일상은 얼마나 조정에 물들었나?</p>
+        <p>10가지 상황에서 나와 가장 가까운 보기를 골라 보세요.</p>
+        <button id="start" class="primary" type="button" disabled>테스트 시작</button>
+        <noscript><p>테스트를 시작하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+      </div>
+    </section>
+
+    <section id="quiz" class="card-body" aria-labelledby="question" hidden>
+      <div class="progress-row">
+        <span id="question-count"></span>
+        <progress id="progress" aria-label="문항 진행률"></progress>
+      </div>
+      <h1 id="question" tabindex="-1"></h1>
+      <form id="answer-form">
+        <div id="choices" role="radiogroup" aria-labelledby="question"></div>
+        <div class="actions">
+          <button id="previous" class="secondary" type="button">이전</button>
+          <button id="next" class="primary" type="submit" disabled>다음</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="result" class="card-body" aria-labelledby="result-title" hidden>
+      <p class="result-label">나의 조정력 유형</p>
+      <h1 id="result-title" tabindex="-1"></h1>
+      <p id="result-description"></p>
+      <p class="score"><strong id="score"></strong><span> / 30점</span></p>
+      <div class="actions">
+        <a class="secondary" href="../../#home">홈으로</a>
+        <button id="restart" class="primary" type="button">다시 하기</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
