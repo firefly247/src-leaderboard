@@ -20,3 +20,24 @@ test('Kakao login resumes the shared operations post using its UUID on the same 
  assert.deepEqual(redirects,[home+'?operationsPost='+id]);
  assert.equal(saved.size,0);
 });
+
+test('Kakao login resumes the rowing test only from its stored same-site return marker', async () => {
+  const home = 'https://firefly247.github.io/src-leaderboard/';
+  const saved = new Map([['clubLoginReturnToRowingTest', '1']]);
+  const redirects = [];
+  const ClubApi = {client: {auth: {exchangeCodeForSession: async () => ({})}}};
+  const ctx = {
+    URL, URLSearchParams, ClubApi, window: {ClubApi},
+    sessionStorage: {getItem: key => saved.get(key), removeItem: key => saved.delete(key)},
+    document: {querySelector: () => ({})},
+    history: {replaceState() {}},
+    location: {
+      search: '?code=one-time',
+      href: home + 'static/auth-callback.html?code=one-time',
+      replace: path => redirects.push(path),
+    },
+  };
+  await vm.runInNewContext(fs.readFileSync('static/auth-callback.js', 'utf8'), ctx);
+  assert.deepEqual(redirects, [home + '#rowing-test']);
+  assert.equal(saved.size, 0);
+});

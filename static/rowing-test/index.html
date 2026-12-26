@@ -9,14 +9,14 @@
   <meta property="og:image" content="https://firefly247.github.io/src-leaderboard/static/club/club-water.webp">
   <title>일상 속 조정지수 | 삼성조정클럽</title>
   <link rel="icon" type="image/png" href="../icons/club-192.png">
-  <link rel="stylesheet" href="./test.css?v=10">
+  <link rel="stylesheet" href="./test.css?v=11">
   <link rel="stylesheet" href="../club-event-entry.css?v=1">
   <link rel="stylesheet" href="../rowing-quiz/result-card.css?v=1">
   <script defer src="../club-event-body.js?v=1"></script>
   <script defer src="../vendor/supabase-2.118.0.js"></script>
   <script defer src="../backend-config.js"></script>
   <script defer src="../supabase-backend.js"></script>
-  <script type="module" src="./test.mjs?v=12"></script>
+  <script type="module" src="./test.mjs?v=13"></script>
 </head>
 <body>
   <header class="test-header"><a href="../../#home">← 삼성조정클럽 홈</a></header>
@@ -24,8 +24,23 @@
     <section id="access" class="card-body" aria-labelledby="access-title">
       <h1 id="access-title">일상 속 조정지수</h1>
       <p id="access-message" role="status">참여 권한을 확인합니다.</p>
-      <a class="secondary" href="../../#home" target="_top">삼성조정클럽 홈으로</a>
+      <div id="guest-actions" class="event-entry-buttons guest-actions" hidden>
+        <button id="member-login" class="primary" type="button">회원 로그인</button>
+        <button id="guest-entry" class="secondary" type="button">비회원으로 진행하기</button>
+      </div>
       <noscript><p>테스트를 시작하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+    </section>
+    <section id="guest-name-page" class="card-body" aria-labelledby="guest-name-title" hidden>
+      <h1 id="guest-name-title">이름 입력</h1>
+      <p>결과 카드에 표시할 이름을 입력해 주세요.</p>
+      <form id="guest-name-form">
+        <label for="guest-name">이름</label>
+        <input id="guest-name" type="text" autocomplete="name" maxlength="30" required>
+        <div class="event-entry-buttons">
+          <button class="primary" type="submit">Attention, Go!</button>
+          <button id="guest-back" class="secondary" type="button">돌아가기</button>
+        </div>
+      </form>
     </section>
     <section id="intro" class="event-entry" aria-labelledby="intro-title" hidden>
       <h1 id="intro-title">일상 속 조정지수</h1>
@@ -75,7 +90,7 @@
       </div>
       <p id="share-message" role="status" hidden></p>
       <nav class="actions result-actions" aria-label="이벤트 메뉴">
-        <button class="secondary" data-open-rankings type="button">순위 보기</button>
+        <button id="result-rankings" class="secondary" data-open-rankings type="button">순위 보기</button>
         <a class="secondary" href="../../#home" target="_top">홈으로</a>
       </nav>
     </section>

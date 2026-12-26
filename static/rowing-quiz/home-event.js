@@ -1,5 +1,6 @@
 (() => {
   const eventCards = document.querySelector('#clubEvents');
+  const quizCard = document.querySelector('#clubQuizEvent');
   const link = document.querySelector('#clubQuizOpen');
   const notice = document.querySelector('#clubQuizNotice');
   let isAdmin = false;
@@ -8,7 +9,8 @@
 
   document.addEventListener('club-auth-changed', ({detail}) => {
     session += 1;
-    eventCards.hidden = !detail.signedIn;
+    quizCard.hidden = !detail.signedIn;
+    eventCards.hidden = false;
     isAdmin = detail.member?.role === 'admin';
     notice.hidden = true;
     entryPending = false;

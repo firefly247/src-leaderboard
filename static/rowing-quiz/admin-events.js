@@ -1,7 +1,7 @@
 (() => {
   const events = [
-    { title: '2026 연말 이벤트 조정 상식 퀴즈', rpc: 'rowing_quiz_visibility' },
-    { title: '2026 연말 이벤트 일상 속 조정지수', rpc: 'rowing_test_visibility' },
+    { title: '2026 연말 이벤트 조정 상식 퀴즈', rpc: 'rowing_quiz_visibility', label: '전체 회원 공개' },
+    { title: '2026 연말 이벤트 일상 속 조정지수', rpc: 'rowing_test_visibility', label: '회원·비회원 공개' },
   ];
 
   async function visibility(rpc, adminOnly) {
@@ -14,13 +14,13 @@
   window.renderClubAdminEvents = (container, isCurrent) => {
     container.innerHTML = `
       <h2>이벤트</h2>
-      <ul class="admin-event-list">${events.map(({ title }, index) => `
+      <ul class="admin-event-list">${events.map(({ title, label }, index) => `
         <li>
           <h3 id="admin-event-title-${index}">${title}</h3>
           <div class="admin-event-setting">
             <button type="button" class="admin-event-switch" role="switch" aria-checked="false"
               aria-labelledby="admin-event-title-${index} admin-event-label-${index}" disabled>
-              <span id="admin-event-label-${index}">전체 회원 공개</span><span class="admin-event-track" aria-hidden="true"></span>
+              <span id="admin-event-label-${index}">${label}</span><span class="admin-event-track" aria-hidden="true"></span>
             </button>
             <p class="admin-event-status" role="status">불러오는 중…</p>
             <button class="secondary-button admin-event-retry" type="button" hidden>다시 불러오기</button>
@@ -28,7 +28,7 @@
         </li>`).join('')}</ul>`;
 
     const rows = container.querySelectorAll('.admin-event-list > li');
-    events.forEach(({ rpc }, index) => {
+    events.forEach(({ rpc, label }, index) => {
       const row = rows[index];
       const toggle = row.querySelector('[role="switch"]');
       const status = row.querySelector('[role="status"]');
@@ -56,7 +56,7 @@
 
       function showSetting() {
         toggle.setAttribute('aria-checked', String(!adminOnly));
-        status.textContent = adminOnly ? '관리자만' : '전체 회원 공개 중';
+        status.textContent = adminOnly ? '관리자만' : label + ' 중';
       }
 
       toggle.addEventListener('click', async () => {

@@ -13,10 +13,11 @@ test('home event checks member entry without exposing a visibility control', asy
   assert.doesNotMatch(home, /clubQuizVisibilityToggle/);
   assert.match(home, /<section id="clubEvents"[^>]* hidden>[\s\S]*?id="clubQuizOpen"[\s\S]*?href="#rowing-test"[\s\S]*?<\/section>/);
   const card = {hidden: true};
+  const quizCard = {hidden: true};
   const notice = {hidden: true};
   const open = {href: 'https://example.com/src-leaderboard/#rowing-quiz',
     addEventListener(type, callback) { this[type] = callback; }};
-  const nodes = {clubEvents: card, clubQuizOpen: open, clubQuizNotice: notice};
+  const nodes = {clubEvents: card, clubQuizEvent: quizCard, clubQuizOpen: open, clubQuizNotice: notice};
   const document = {
     querySelector(selector) { return nodes[selector.slice(1)]; },
     addEventListener(type, callback) { this[type] = callback; },
@@ -36,6 +37,7 @@ test('home event checks member entry without exposing a visibility control', asy
   };
   await session({signedIn: true, member: {role: 'member'}});
   assert.equal(card.hidden, false);
+  assert.equal(quizCard.hidden, false);
   let intercepted = false;
   const click = {preventDefault() { intercepted = true; }};
   await open.click(click);
@@ -52,7 +54,8 @@ test('home event checks member entry without exposing a visibility control', asy
   await open.click(click);
   assert.deepEqual(visits, [open.href]);
   await session({signedIn: false});
-  assert.equal(card.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.equal(quizCard.hidden, true);
   assert.equal(notice.hidden, true);
 });
 
@@ -99,6 +102,7 @@ test('rowing test keeps personal history and publishes only the best result and 
     }
     await db.query('insert into rowing_quiz.test_attempts (user_id, attempt_id, score) values ($1, $2, 20)', [actors.other, second]);
     await db.exec(await readFile('supabase/migrations/20261217210000_rowing_test_rankings.sql', 'utf8'));
+    await db.exec(await readFile('supabase/migrations/20261217220000_rowing_test_guest_access.sql', 'utf8'));
     async function rpc(actor, sql, args) {
       return db.transaction(async transaction => {
         await transaction.exec(actor ? 'set local role authenticated' : 'set local role anon');
@@ -108,9 +112,11 @@ test('rowing test keeps personal history and publishes only the best result and 
     }
     const history = (actor, id = null, answers = null) => rpc(actor, 'select public.rowing_test_history($1, $2) as data', [id, answers]);
     const rankings = (actor, name = null) => rpc(actor, 'select public.rowing_test_rankings($1) as data', [name]);
+    const guestOpen = () => rpc(null, 'select public.rowing_test_guest_open() as data', []);
     const {member, other, admin, unlinked} = actors;
     assert.equal((await history(member)).score, null);
     assert.equal((await history(member)).memberName, '미리보기 회원');
+    assert.equal(await guestOpen(), true);
     await assert.rejects(history(null), /permission denied/);
     await assert.rejects(rankings(null), /permission denied/);
     assert.equal((await rankings(unlinked)).entries, undefined);
@@ -136,6 +142,7 @@ test('rowing test keeps personal history and publishes only the best result and 
     assert.deepEqual((await rankings(member, '두 번째 회원')).attempt, {score: 20, selections: null});
     assert.equal((await rankings(member, '없는 회원')).attempt, null);
     await db.exec('update rowing_quiz.test_visibility set admin_only = true');
+    assert.equal(await guestOpen(), false);
     assert.equal((await history(member)).canOpen, false);
     assert.equal((await history(member, second, Array(10).fill(3))).score, undefined);
     assert.equal((await history(admin)).canOpen, true);

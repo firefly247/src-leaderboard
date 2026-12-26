@@ -6,6 +6,10 @@ import { bindRankings } from "./rankings.mjs?v=2";
 const intro = document.querySelector("#intro");
 const access = document.querySelector("#access");
 const accessMessage = document.querySelector("#access-message");
+const guestActions = document.querySelector("#guest-actions");
+const guestEntry = document.querySelector("#guest-entry");
+const guestNamePage = document.querySelector("#guest-name-page");
+const guestNameInput = document.querySelector("#guest-name");
 const quiz = document.querySelector("#quiz");
 const result = document.querySelector("#result");
 const start = document.querySelector("#start");
@@ -36,6 +40,7 @@ let answers = [];
 let attemptId;
 let lastScore = null;
 let memberName = "";
+let guest = false;
 let saving = false;
 let cardPreparation;
 progress.max = questions.length;
@@ -52,7 +57,9 @@ async function checkAccess() {
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     if (sessionError) throw sessionError;
     if (!sessionData.session) {
-      accessMessage.textContent = "클럽 홈페이지에서 회원 로그인 후 참여해 주세요.";
+      const { data, error } = await client.rpc("rowing_test_guest_open");
+      if (error) throw error;
+      showGuestActions(data === true);
       return;
     }
     const userId = sessionData.session.user.id;
@@ -62,7 +69,7 @@ async function checkAccess() {
     const { data, error } = await client.rpc("rowing_test_history");
     if (error) throw error;
     if (!data.canOpen) {
-      accessMessage.textContent = accessText(data);
+      showGuestActions(!data.adminOnly);
       return;
     }
     lastScore = data.score;
@@ -76,6 +83,21 @@ async function checkAccess() {
   } catch {
     accessMessage.textContent = "참여 권한과 응시 이력을 불러오지 못했습니다. 새로고침해 주세요.";
   }
+}
+
+function showGuestActions(open) {
+  guestActions.hidden = false;
+  guestEntry.disabled = !open;
+  accessMessage.textContent = open
+    ? "참여 방법을 선택해 주세요. 비회원 결과는 카드에서 확인할 수 있습니다."
+    : "아직 오픈 전입니다. 이벤트가 열리면 공지할게요.";
+}
+
+function showGuestName() {
+  access.hidden = true;
+  result.hidden = true;
+  guestNamePage.hidden = false;
+  guestNameInput.focus();
 }
 
 function showQuestion() {
@@ -105,11 +127,12 @@ function showQuestion() {
 function startTest() {
   questionIndex = 0;
   answers = [];
-  attemptId = crypto.randomUUID();
+  if (!guest) attemptId = crypto.randomUUID();
   cardPreparation = null;
   clearResultPreview();
   saveMessage.hidden = true;
   intro.hidden = true;
+  guestNamePage.hidden = true;
   result.hidden = true;
   quiz.hidden = false;
   showQuestion();
@@ -118,7 +141,30 @@ function startTest() {
 start.addEventListener("click", startTest);
 viewResult.addEventListener("click", () => showResult(lastScore));
 retake.addEventListener("click", startTest);
-document.querySelector("#restart").addEventListener("click", startTest);
+document.querySelector("#restart").addEventListener("click", () => guest ? showGuestName() : startTest());
+document.querySelector("#member-login").addEventListener("click", () => {
+  if (window.parent.ClubMembership) window.parent.ClubMembership.login();
+  else window.top.location.href = new URL("../../#home", location.href).href;
+});
+guestEntry.addEventListener("click", showGuestName);
+document.querySelector("#guest-back").addEventListener("click", () => {
+  guestNamePage.hidden = true;
+  access.hidden = false;
+  guestEntry.focus();
+});
+guestNameInput.addEventListener("input", () => guestNameInput.setCustomValidity(""));
+document.querySelector("#guest-name-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = guestNameInput.value.trim();
+  if (!name) {
+    guestNameInput.setCustomValidity("이름을 입력해 주세요.");
+    guestNameInput.reportValidity();
+    return;
+  }
+  guest = true;
+  memberName = name;
+  startTest();
+});
 previous.addEventListener("click", () => {
   questionIndex -= 1;
   showQuestion();
@@ -131,6 +177,11 @@ answerForm.addEventListener("submit", async (event) => {
   if (questionIndex < questions.length - 1) {
     questionIndex += 1;
     showQuestion();
+    return;
+  }
+
+  if (guest) {
+    showResult(answers.reduce((total, answer) => total + answer, 0));
     return;
   }
 
@@ -166,6 +217,7 @@ function showResult(score) {
   clearResultPreview();
   resultSummary.classList.remove("result-summary-accessible");
   resultTitle.textContent = `${memberName || "관리자"}님의 조정지수`;
+  document.querySelector("#result-rankings").hidden = guest;
   resultType.textContent = outcome.title;
   resultDescription.textContent = outcome.description;
   resultScore.textContent = outcome.score;
