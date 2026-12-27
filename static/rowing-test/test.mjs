@@ -1,5 +1,5 @@
 import { getResult, questions } from "./questions.mjs?v=7";
-import { downloadCard, shareResult } from "../rowing-quiz/share.mjs?v=20261217-04";
+import { bindEventLink, downloadCard, rowingIndexUrl, shareResult } from "../rowing-quiz/share.mjs?v=20261217-05";
 import { renderIndexCard } from "./result-card.mjs?v=5";
 import { bindRankings } from "./rankings.mjs?v=5";
 
@@ -273,7 +273,7 @@ async function prepareResultActions(outcome) {
   shareCard.onclick = async () => {
     const message = await shareResult(outcome, outcome.title, images?.shareImage, null, {
       title: "일상 속 조정지수 | 삼성조정클럽",
-      eventUrl: new URL("./", import.meta.url).href,
+      eventUrl: rowingIndexUrl,
       actionLabel: "내 조정지수 알아보기",
       scoreText: `${outcome.score} / 30점`,
     });
@@ -283,6 +283,7 @@ async function prepareResultActions(outcome) {
   };
 }
 
+document.querySelectorAll("[data-copy-event-link]").forEach(button => bindEventLink(button, rowingIndexUrl));
 bindRankings(client, accessText);
 checkAccess();
 window.addEventListener("pageshow", (event) => {

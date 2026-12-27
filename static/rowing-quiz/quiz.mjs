@@ -1,5 +1,5 @@
 import {photos} from './photos.mjs?v=20261217-04';
-import {downloadCard, prepareKakao, resultCard, shareResult} from './share.mjs?v=20261217-03';
+import {bindEventLink, downloadCard, prepareKakao, quizUrl, resultCard, shareResult} from './share.mjs?v=20261217-05';
 
 const legacyQuestionCount = 30;
 const duration = 10_000;
@@ -122,6 +122,7 @@ function retryButton(context, message) {
 
 function showWelcome(context, intro = '') {
   const body = welcome.cloneNode(true);
+  bindEventLink(body.querySelector('[data-copy-event-link]'), quizUrl);
   const count = context.questionCount ?? (context.eligible ? legacyQuestionCount : 0);
   if (count > 0) {
     const total = body.querySelector('#question-count');
@@ -419,7 +420,7 @@ function showList(admin, page = 0, notice = '') {
   const {body, heading} = section(admin ? '응시 이력' : '이벤트 순위', 'listing');
   const message = status('결과를 불러오는 중…');
   const back = node('a', '돌아가기', 'button');
-  back.href = './?entry=1&v=20261217-15';
+  back.href = './?entry=1&v=20261217-16';
   body.append(message, back);
   mount(view, body, heading);
   request(view, {p_page: page}).then(data => {

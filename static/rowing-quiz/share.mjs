@@ -1,5 +1,7 @@
 const quizTitle = '2026 삼성조정클럽 조정 상식 퀴즈';
-const quizUrl = 'https://firefly247.github.io/src-leaderboard/static/rowing-quiz/';
+const site = 'https://firefly247.github.io/src-leaderboard/';
+export const quizUrl = new URL('static/rowing-quiz/?share=2026', site).href;
+export const rowingIndexUrl = new URL('static/rowing-test/?share=2026', site).href;
 let kakaoLoading;
 
 export function prepareKakao(key) {
@@ -75,6 +77,18 @@ export function downloadCard(file) {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
+export function bindEventLink(button, url) {
+  const message = button.nextElementSibling;
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      message.textContent = '이벤트 링크를 복사했습니다. 카카오톡에 붙여넣으세요.';
+    } catch {
+      message.textContent = url;
+    }
+  });
+}
+
 export async function shareResult(result, grade, file, kakao, {
   title = quizTitle,
   eventUrl = quizUrl,
@@ -88,7 +102,7 @@ export async function shareResult(result, grade, file, kakao, {
       kakao.Share.sendDefault({
         objectType: 'feed',
         content: {title, description: text,
-          imageUrl: new URL('../club/club-water.webp', eventUrl).href, link},
+          imageUrl: new URL('share-preview-2026.jpg', eventUrl).href, link},
         buttons: [{title: actionLabel, link}],
       });
       return '카카오톡 공유 창을 열었습니다.';

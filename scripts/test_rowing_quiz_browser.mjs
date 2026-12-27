@@ -159,7 +159,8 @@ try {
   }, expectedScore);
   assert.equal(kakaoPayload.objectType, 'feed');
   assert.ok(kakaoPayload.content.description.includes(scoreText));
-  assert.ok(kakaoPayload.content.link.mobileWebUrl.endsWith('/static/rowing-quiz/'));
+  assert.ok(kakaoPayload.content.link.mobileWebUrl.endsWith('/static/rowing-quiz/?share=2026'));
+  assert.ok(kakaoPayload.content.imageUrl.endsWith('/static/rowing-quiz/share-preview-2026.jpg'));
   await page.getByRole('button', {name: '순위 보기', exact: true}).tap();
   await page.getByText('미리보기 관리자', {exact: true}).waitFor();
   await page.getByRole('link', {name: '돌아가기', exact: true}).tap();
