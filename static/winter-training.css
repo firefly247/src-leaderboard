@@ -1,12 +1,3 @@
-.club-home > .winter-banner {
-  margin-bottom: var(--club-inner-gap, 20px);
-  padding-inline: 0;
-}
-.club-home .winter-banner .club-event-link {
-  background: #e9f4fa;
-  border-color: #bad9ed;
-  color: #102e48;
-}
 .winter-training {
   --winter-bg: #111e31;
   --winter-card: #182940;
