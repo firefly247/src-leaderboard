@@ -1,7 +1,7 @@
 import { getResult, questions } from "./questions.mjs?v=7";
 import { downloadCard, shareResult } from "../rowing-quiz/share.mjs?v=20261217-04";
-import { renderIndexCard } from "./result-card.mjs?v=4";
-import { bindRankings } from "./rankings.mjs?v=4";
+import { renderIndexCard } from "./result-card.mjs?v=5";
+import { bindRankings } from "./rankings.mjs?v=5";
 
 const intro = document.querySelector("#intro");
 const access = document.querySelector("#access");
@@ -26,6 +26,7 @@ const resultTitle = document.querySelector("#result-title");
 const resultSummary = document.querySelector("#result-summary");
 const resultPreview = document.querySelector("#result-preview");
 const resultType = document.querySelector("#result-type");
+const resultMembership = document.querySelector("#result-membership");
 const resultDescription = document.querySelector("#result-description");
 const resultScore = document.querySelector("#score");
 const resultIllustration = document.querySelector("#result-illustration");
@@ -217,6 +218,7 @@ function showResult(score) {
   clearResultPreview();
   resultSummary.classList.remove("result-summary-accessible");
   resultTitle.textContent = `${memberName || "관리자"}님의 조정지수`;
+  resultMembership.textContent = !guest && memberName ? "삼조클 회원" : "삼조클 비회원";
   document.querySelector("#result-rankings").hidden = guest;
   resultType.textContent = outcome.title;
   resultDescription.textContent = outcome.description;
@@ -248,7 +250,7 @@ async function prepareResultActions(outcome) {
     () => undefined,
   ).then(illustration => {
     if (cardPreparation !== readiness) return null;
-    return renderIndexCard(outcome, illustration, resultTitle.textContent);
+    return renderIndexCard(outcome, illustration, resultTitle.textContent, resultMembership.textContent);
   }).catch(() => null);
   cardPreparation = readiness;
   const images = await readiness;

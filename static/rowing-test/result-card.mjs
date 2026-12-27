@@ -15,7 +15,7 @@ function getImageHeight() {
     : defaultScreenHeight;
 }
 
-export async function renderIndexCard(outcome, illustration, heading) {
+export async function renderIndexCard(outcome, illustration, heading, membership) {
   const canvas = document.createElement("canvas");
   canvas.width = imageWidth;
   canvas.height = getImageHeight();
@@ -57,6 +57,9 @@ export async function renderIndexCard(outcome, illustration, heading) {
   ctx.fillStyle = white;
   ctx.font = `bold 49px ${fontFamily}`;
   ctx.fillText(outcome.title, center, 397, 680);
+  ctx.fillStyle = "#bce8ef";
+  ctx.font = `bold 27px ${fontFamily}`;
+  ctx.fillText(membership, center, 435, 680);
 
   if (illustration) ctx.drawImage(illustration, center - 180, 480, 360, 360);
   ctx.fillStyle = navy;
