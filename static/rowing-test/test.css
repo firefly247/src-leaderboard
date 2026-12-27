@@ -109,6 +109,10 @@ button:disabled { opacity: .52; cursor: default; }
 #guest-name-form label { display: block; margin-bottom: 4px; font-weight: 750; }
 #guest-name { width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid #b9cce1; border-radius: 9px; color: inherit; font: inherit; }
 #share-message { margin: 10px 0 0; white-space: pre-line; }
+.result-save-page { margin-top: 20px; }
+.save-page-back { margin-top: 12px; }
+#export-status:empty { display: none; }
+#result-url { width: 100%; margin-top: 8px; padding: 8px; font: inherit; }
 .ranking-note { margin: 10px 0 0; color: #38576d; font-size: .875rem; }
 #ranking-status { margin: 14px 0; }
 #ranking-status:empty { margin: 0; }

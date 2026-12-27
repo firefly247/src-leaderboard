@@ -2,34 +2,25 @@ import { canvasCardFile } from "../rowing-quiz/share.mjs?v=20261217-04";
 
 const fontFamily = 'system-ui, "Malgun Gothic", sans-serif';
 const imageWidth = 1080;
-const defaultScreenHeight = 2340;
+const imageHeight = 2340;
 const navy = "#09253b";
 const white = "#fff";
 
-function getImageHeight() {
-  const isPhone = navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent);
-  const { width, height } = window.screen;
-  const ratio = Math.max(width, height) / Math.min(width, height);
-  return isPhone && ratio >= 1.5 && ratio <= 3
-    ? Math.round(imageWidth * ratio)
-    : defaultScreenHeight;
-}
-
-export async function renderIndexCard(outcome, illustration, heading, membership) {
+function drawCard(outcome, illustration, heading, membership, contentInset) {
   const canvas = document.createElement("canvas");
   canvas.width = imageWidth;
-  canvas.height = getImageHeight();
+  canvas.height = imageHeight;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  const scale = canvas.width / 800;
+  const scale = (imageWidth - 2 * contentInset) / 800;
   const contentTop = (canvas.height - 1000 * scale) / 2;
   ctx.fillStyle = white;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = navy;
   ctx.fillRect(0, 0, canvas.width, Math.round(contentTop + 455 * scale));
   ctx.save();
-  ctx.translate(0, contentTop);
+  ctx.translate(contentInset, contentTop);
   ctx.scale(scale, scale);
 
   const center = 400;
@@ -80,23 +71,16 @@ export async function renderIndexCard(outcome, illustration, heading, membership
     ctx.fillText(line, center, descriptionY + 43 * (index - (descriptionLines.length - 1) / 2), descriptionWidth);
   });
   ctx.restore();
+  return canvas;
+}
 
-  const padded = document.createElement("canvas");
-  const padding = Math.round(canvas.width * 0.08);
-  padded.width = canvas.width;
-  padded.height = canvas.height + padding * 2;
-  const shareCtx = padded.getContext("2d");
-  if (shareCtx) {
-    shareCtx.fillStyle = navy;
-    shareCtx.fillRect(0, 0, padded.width, padding);
-    shareCtx.drawImage(canvas, 0, padding);
-    shareCtx.fillStyle = white;
-    shareCtx.fillRect(0, canvas.height + padding, padded.width, padding);
-  }
-
+export async function renderIndexCard(outcome, illustration, heading, membership) {
+  const download = drawCard(outcome, illustration, heading, membership, 0);
+  if (!download) return null;
+  const share = drawCard(outcome, illustration, heading, membership, 70);
   const [downloadImage, shareImage] = await Promise.all([
-    canvasCardFile(canvas, "samsung-rowing-index-2026.png"),
-    shareCtx ? canvasCardFile(padded, "samsung-rowing-index-2026-share.png") : null,
+    canvasCardFile(download, "samsung-rowing-index-2026.png"),
+    share ? canvasCardFile(share, "samsung-rowing-index-2026-share.png") : null,
   ]);
-  return { downloadImage, shareImage, width: canvas.width, height: canvas.height };
+  return { downloadImage, shareImage, width: imageWidth, height: imageHeight };
 }

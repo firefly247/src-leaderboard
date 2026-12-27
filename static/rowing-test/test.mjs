@@ -1,6 +1,7 @@
 import { getResult, questions } from "./questions.mjs?v=7";
 import { bindEventLink, downloadCard, rowingIndexUrl, shareResult } from "../rowing-quiz/share.mjs?v=20261217-05";
-import { renderIndexCard } from "./result-card.mjs?v=5";
+import { renderIndexCard } from "./result-card.mjs?v=6";
+import { inKakaoBrowser, resultSaveLink } from "./result-save-link.mjs?v=1";
 import { bindRankings } from "./rankings.mjs?v=5";
 
 const intro = document.querySelector("#intro");
@@ -258,7 +259,14 @@ async function prepareResultActions(outcome) {
 
   const image = images?.downloadImage;
   saveCard.disabled = !image;
-  saveCard.onclick = image ? () => downloadCard(image) : null;
+  const openSavePage = mode => {
+    const link = resultSaveLink(outcome.score, memberName || "관리자", !guest && Boolean(memberName), mode);
+    window.top.location.assign(link);
+  };
+  saveCard.onclick = image ? () => {
+    if (inKakaoBrowser) openSavePage("save");
+    else downloadCard(image);
+  } : null;
   if (image) {
     resultPreview.width = images.width;
     resultPreview.height = images.height;
@@ -271,6 +279,10 @@ async function prepareResultActions(outcome) {
   }
   shareCard.disabled = false;
   shareCard.onclick = async () => {
+    if (inKakaoBrowser && images?.shareImage && !navigator.canShare?.({ files: [images.shareImage] })) {
+      openSavePage("share");
+      return;
+    }
     const message = await shareResult(outcome, outcome.title, images?.shareImage, null, {
       title: "일상 속 조정지수 | 삼성조정클럽",
       eventUrl: rowingIndexUrl,
