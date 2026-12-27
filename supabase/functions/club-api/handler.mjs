@@ -3,6 +3,7 @@ import { makeUtilities } from './utilities.mjs';
 import { SEAT_ACTIONS, FLEET, seatView, changeSeats } from './training-seats.mjs';
 import { createPush, requestPush } from './push.mjs';
 import { OPERATIONS_ACTIONS, handleOperations } from './operations.mjs';
+import { WINTER_ACTIONS, handleWinterTraining } from './winter-training.mjs';
 
 const PUBLIC = new Set(['trainingGet','trainingList','trainingRoster','raceLineupList','raceLineupGet','pendingDeleteRecords']);
 const MEMBER = new Set(['trainingJoin','trainingWeekJoin','requestAdd','requestCompetitionAdd','requestDelete','trainingSeats','trainingBoatAdd','trainingSeatSelect','trainingSeatStatus','trainingSeatComment']);
@@ -87,7 +88,7 @@ export function createHandler({url,key,hash,fetcher=fetch,origins=['https://fire
       if(typeof action!=='string'||!p||typeof p!=='object'||Array.isArray(p))throw new Error('요청 형식이 올바르지 않습니다.');
       if(action==='storageSource')return respond({ok:true,provider:'supabase',version:2});
       if(action==='publicData')return respond({ok:true,...await publicData()});
-      if(!PUBLIC.has(action)&&!MEMBER.has(action)&&!ADMIN.has(action)&&!OPERATIONS_ACTIONS.has(action)&&!['memberSession','memberLinkRequest','memberLinkOptions','memberLinkDetails'].includes(action))throw new Error('지원하지 않는 요청입니다.');
+      if(!PUBLIC.has(action)&&!MEMBER.has(action)&&!ADMIN.has(action)&&!OPERATIONS_ACTIONS.has(action)&&!WINTER_ACTIONS.has(action)&&!['memberSession','memberLinkRequest','memberLinkOptions','memberLinkDetails'].includes(action))throw new Error('지원하지 않는 요청입니다.');
       const token=request.headers.get('authorization')?.replace(/^Bearer\s+/i,'')||'';
       const member=token&&!PUBLIC.has(action)?await account(token):null;
       if(action.startsWith('member')&&!ADMIN.has(action)&&!member)throw new Error('카카오 로그인이 필요합니다.');
@@ -95,6 +96,9 @@ export function createHandler({url,key,hash,fetcher=fetch,origins=['https://fire
       if(OPERATIONS_ACTIONS.has(action)){
         if(!await canOperate(member))throw Object.assign(new Error('관리자와 동호회 임원진만 이용할 수 있습니다.'),{code:'operations_forbidden'});
         return respond({ok:true,...await handleOperations(action,p,member,rest)});
+      }
+      if(WINTER_ACTIONS.has(action)){
+        return respond({ok:true,...await handleWinterTraining(action,p,member,rest)});
       }
       if(action==='memberLinkOptions'){
         const tables=await Promise.all(['club_player_birth_years','club_records','club_competition_records','club_dormant_members'].map(n=>rest(n+'?select=member_name',undefined,'GET')));

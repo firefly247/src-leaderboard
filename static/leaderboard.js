@@ -494,7 +494,7 @@ let memberInfoDraft=null;
 function canOpenClubTab(tab){
   if(tab==='admin')return Boolean(state.adminUserId);
   if(tab==='operations')return Boolean(state.operatorUserId);
-  return ['home','rowing-quiz','rowing-test'].includes(tab)||Boolean(state.memberUserId)&&['ergo','competition','athletes','training','race-lineup','request'].includes(tab);
+  return ['home','rowing-quiz','rowing-test','winter-training'].includes(tab)||Boolean(state.memberUserId)&&['ergo','competition','athletes','training','race-lineup','request'].includes(tab);
 }
 function openClubTab(tab,adminView='add'){
   if(!canOpenClubTab(tab))return;
@@ -504,6 +504,7 @@ function openClubTab(tab,adminView='add'){
   document.querySelectorAll('.tab-panel').forEach(panel=>panel.classList.toggle('is-active',panel.dataset.panel===(event?'club-event':tab)));
   history.replaceState(null,'','#'+tab);
   window.ClubOperations?.route(tab);
+  window.ClubWinterTraining?.route(tab);
   window.ClubEventPanel?.show(event?tab:null);
   if(tab==='admin')return loadAdmin(adminView);
 }
