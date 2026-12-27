@@ -1,25 +1,24 @@
 .winter-training {
-  --winter-bg: #111e31;
-  --winter-card: #182940;
-  --winter-line: #354a63;
+  --winter-bg: #101a2a;
+  --winter-card: #192638;
+  --winter-line: #334358;
   --winter-muted: #b6c5d8;
   --winter-accent: #8ed7ff;
   color: #f2f7ff;
 }
 .winter-training.is-active {
-  padding: clamp(12px, 3vw, 30px);
-  border-radius: 22px;
+  padding: clamp(10px, 2vw, 24px);
+  border-radius: 16px;
   background: var(--winter-bg);
 }
 .winter-training [hidden] { display: none; }
-.winter-hero { padding: clamp(10px, 3vw, 24px) 4px 20px; }
-.winter-hero h1 { margin: 4px 0 8px; font-size: clamp(28px, 5vw, 46px); }
-.winter-hero p { margin: 0; color: var(--winter-muted); }
-.winter-hero p:first-child { color: var(--winter-accent); font-weight: 700; }
-.winter-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(265px, 1fr); gap: 16px; align-items: start; }
+.winter-hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 4px 4px 14px; margin-bottom: 14px; border-bottom: 1px solid var(--winter-line); }
+.winter-hero h1 { margin: 0; font-size: clamp(22px, 3vw, 32px); }
+.winter-hero p { margin: 0; color: var(--winter-muted); font-size: .9rem; }
+.winter-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .winter-card {
   min-width: 0;
-  padding: clamp(13px, 2vw, 22px);
+  padding: clamp(10px, 1.4vw, 18px);
   border: 1px solid var(--winter-line);
   border-radius: 14px;
   background: var(--winter-card);
@@ -42,17 +41,70 @@
 }
 .winter-primary { color: #10243a; background: var(--winter-accent); border-color: var(--winter-accent); }
 .winter-training :is(input,select,textarea,button):focus-visible { outline: 2px solid var(--winter-accent); outline-offset: 3px; }
-.winter-training button:disabled { opacity: .55; cursor: wait; }
+.winter-training button:disabled { opacity: .55; cursor: default; }
 .winter-table-wrap { overflow: auto; }
-.winter-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
-.winter-table :is(th,td) { padding: 9px 5px; border-bottom: 1px solid var(--winter-line); text-align: end; vertical-align: top; }
-.winter-table thead th { color: var(--winter-muted); font-size: .8rem; }
-.winter-table tr > :first-child { width: 3em; }
+.winter-table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; font-size: .875rem; }
+.winter-table :is(th,td) { padding: 7px 4px; border-bottom: 1px solid var(--winter-line); text-align: center; vertical-align: middle; color: inherit; background: none; }
+.winter-table thead th { color: var(--winter-muted); background: #202f43; font-size: .75rem; }
+.winter-table tr > :first-child { width: 2.6em; }
 .winter-table tr > :nth-child(2) { text-align: start; overflow-wrap: anywhere; }
-.winter-table tr > :nth-child(n+3) { width: 4.25em; }
-.winter-table small { display: block; margin-top: 3px; color: var(--winter-muted); font-weight: 400; white-space: pre-wrap; }
+.winter-table tr > :nth-child(3) { width: 23%; min-width: 4em; }
+.winter-table tr > :nth-child(n+4) { width: 3.4em; }
+.winter-table small { display: block; margin-top: 2px; color: var(--winter-muted); font-weight: 400; white-space: pre-wrap; }
+.winter-table progress { display: block; width: 100%; height: 5px; border: 0; appearance: none; background: #334458; color: #59b8f3; border-radius: 10px; overflow: hidden; }
+.winter-table progress::-webkit-progress-bar { background: #334458; }
+.winter-table progress::-webkit-progress-value { background: #59b8f3; border-radius: 10px; }
+.winter-table progress::-moz-progress-bar { background: #59b8f3; border-radius: 10px; }
 .winter-me { background: #233b55; }
-.winter-rank,.winter-total { color: var(--winter-accent); font-weight: 750; }
+.winter-table :is(.winter-rank,.winter-total) { color: var(--winter-accent); font-weight: 750; }
+.winter-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 10px; border: 1px solid var(--winter-line); border-radius: 8px; }
+.winter-stats div { padding: 8px 7px; text-align: center; }
+.winter-stats div + div { border-inline-start: 1px solid var(--winter-line); }
+.winter-stats dt { color: var(--winter-muted); font-size: .75rem; }
+.winter-stats dd { margin: 2px 0 0; font-weight: 750; font-variant-numeric: tabular-nums; }
+.winter-calendar-heading { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; }
+.winter-calendar-heading h3 { margin: 0; font-size: .95rem; }
+.winter-calendar-heading button { padding: 0; min-height: 34px; min-width: 42px; font-size: 1.35rem; }
+.winter-calendar { border: 1px solid var(--winter-line); border-radius: 8px; overflow: hidden; }
+.winter-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.winter-weekdays { text-align: center; font-size: .75rem; color: var(--winter-muted); background: #202f43; }
+.winter-weekdays span { padding: 4px 0; }
+.winter-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: clamp(42px, 5vw, 61px);
+  padding: 3px 0;
+  border: 0;
+  border-top: 1px solid var(--winter-line);
+  border-inline-end: 1px solid var(--winter-line);
+  border-radius: 0;
+  background: var(--winter-card);
+  color: #f2f7ff;
+  font: inherit;
+  font-size: .75rem;
+}
+.winter-day:nth-child(7n) { border-inline-end: 0; }
+.winter-day.winter-outside { color: #a2b0c3; background: var(--winter-bg); }
+.winter-day.winter-orientation { background: #29354c; }
+.winter-day.winter-selected,.winter-day:is(button):hover { background: #23425b; }
+button.winter-day { cursor: pointer; }
+.winter-training .winter-day:focus-visible { outline-offset: -3px; }
+.winter-ring {
+  display: grid;
+  place-items: center;
+  width: clamp(21px, 2.7vw, 32px);
+  aspect-ratio: 1;
+  border: 1px dashed #8a9cb3;
+  border-radius: 50%;
+  color: var(--winter-muted);
+  font-weight: 750;
+}
+.winter-ring-saved { border: 2px solid #60e0b0; box-shadow: inset 0 0 0 2px #2d6ba0; color: #d2ffe6; }
+.winter-calendar-help { margin: 7px 0; font-size: .8rem; }
+#winterPersonal { margin-top: 12px; }
 .winter-training form { display: grid; gap: 8px; }
 .winter-training form + form { margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--winter-line); }
 .winter-training label { font-weight: 700; }
@@ -75,6 +127,6 @@
 #winterStatus { margin: 10px 0 0; color: var(--winter-accent); }
 #winterStatus:empty { display: none; }
 #winterStatus.winter-error { color: #ffc3bb; }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .winter-layout { grid-template-columns: minmax(0,1fr); }
 }
