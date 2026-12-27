@@ -1,4 +1,4 @@
-import { getResult, questions } from "./questions.mjs?v=6";
+import { getResult, questions } from "./questions.mjs?v=7";
 
 export function bindRankings(client, accessText) {
   const panel = document.querySelector("#rankings");

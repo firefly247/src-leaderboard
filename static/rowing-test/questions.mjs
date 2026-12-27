@@ -91,8 +91,11 @@ export const questions = [
   },
 ];
 
+const scoutResult = { title: "삼조클 스카우터", description: "오늘도 길에서 새 크루를 발견했다.", illustration: "scout" };
+
 const types = [
-  { minimum: 26, title: "삼조클 스카우터", description: "오늘도 길에서 새 크루를 발견했다.", illustration: "scout" },
+  { ...scoutResult, minimum: 30, title: "조정왕" },
+  { ...scoutResult, minimum: 26 },
   { minimum: 21, title: "조정 덕후", description: "인스타 피드를 내릴 때도\n리커버리는 천천히.", illustration: "enthusiast" },
   { minimum: 16, title: "주말 크루", description: "토요일 약속은 일단 훈련 시간부터 확인한다.", illustration: "crew" },
   { minimum: 11, title: "입문 로워", description: "헬스장 로잉머신이 비어 있으면 5분쯤 타 본다.", illustration: "beginner" },
