@@ -62,48 +62,39 @@
 .winter-stats div + div { border-inline-start: 1px solid var(--winter-line); }
 .winter-stats dt { color: var(--winter-muted); font-size: .75rem; }
 .winter-stats dd { margin: 2px 0 0; font-weight: 750; font-variant-numeric: tabular-nums; }
-.winter-calendar-heading { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; }
-.winter-calendar-heading h3 { margin: 0; font-size: .95rem; }
-.winter-calendar-heading button { padding: 0; min-height: 34px; min-width: 42px; font-size: 1.35rem; }
-.winter-calendar { border: 1px solid var(--winter-line); border-radius: 8px; overflow: hidden; }
-.winter-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.winter-weekdays { text-align: center; font-size: .75rem; color: var(--winter-muted); background: #202f43; }
-.winter-weekdays span { padding: 4px 0; }
-.winter-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+.winter-week-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.winter-week {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
   min-width: 0;
-  min-height: clamp(42px, 5vw, 61px);
-  padding: 3px 0;
-  border: 0;
-  border-top: 1px solid var(--winter-line);
-  border-inline-end: 1px solid var(--winter-line);
-  border-radius: 0;
-  background: var(--winter-card);
+  padding: 6px 2px;
+  border: 1px solid var(--winter-line);
+  border-radius: 8px;
+  background: var(--winter-bg);
   color: #f2f7ff;
   font: inherit;
-  font-size: .75rem;
+  font-size: .8rem;
+  font-weight: 700;
 }
-.winter-day:nth-child(7n) { border-inline-end: 0; }
-.winter-day.winter-outside { color: #a2b0c3; background: var(--winter-bg); }
-.winter-day.winter-orientation { background: #29354c; }
-.winter-day.winter-selected,.winter-day:is(button):hover { background: #23425b; }
-button.winter-day { cursor: pointer; }
-.winter-training .winter-day:focus-visible { outline-offset: -3px; }
+button.winter-week { cursor: pointer; }
+button.winter-week:hover { background: #23425b; }
+button.winter-week[aria-pressed="true"] { border-color: var(--winter-accent); background: #23425b; }
+.winter-training .winter-week:focus-visible { outline-offset: -3px; }
+.winter-week-dates { color: var(--winter-muted); font-size: .7rem; font-weight: 400; white-space: nowrap; }
 .winter-ring {
   display: grid;
   place-items: center;
-  width: clamp(21px, 2.7vw, 32px);
+  width: 40px;
   aspect-ratio: 1;
   border: 1px dashed #8a9cb3;
   border-radius: 50%;
   color: var(--winter-muted);
   font-weight: 750;
+  font-variant-numeric: tabular-nums;
 }
 .winter-ring-saved { border: 2px solid #60e0b0; box-shadow: inset 0 0 0 2px #2d6ba0; color: #d2ffe6; }
-.winter-calendar-help { margin: 7px 0; font-size: .8rem; }
 #winterPersonal { margin-top: 12px; }
 .winter-training form { display: grid; gap: 8px; }
 .winter-training form + form { margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--winter-line); }

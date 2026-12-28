@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="static/member-auth.css?v=20261103-03">
   <link rel="stylesheet" href="static/admin-notifications.css?v=20261103-01">
   <link rel="stylesheet" href="static/club-home.css?v=20261227-01">
-  <link rel="stylesheet" href="static/winter-training.css?v=4">
+  <link rel="stylesheet" href="static/winter-training.css?v=5">
 </head>
 <body>
   <header class="site-header">
@@ -199,24 +199,13 @@
           <p id="winterStatus" role="status" aria-live="polite"></p>
         </section>
         <section class="winter-card" aria-labelledby="winterPersonalTitle">
-          <div class="winter-card-heading"><div><h2 id="winterPersonalTitle">개인 달력 및 주간 기록</h2><p id="winterMemberName"></p></div></div>
+          <div class="winter-card-heading"><div><h2 id="winterPersonalTitle">개인 주간 기록</h2><p id="winterMemberName"></p></div></div>
           <dl class="winter-stats">
             <div><dt>누적 점수</dt><dd id="winterMyTotal">—</dd></div>
             <div><dt>내 순위</dt><dd id="winterMyRank">—</dd></div>
             <div><dt>기록한 주차</dt><dd id="winterMyWeeks">—</dd></div>
           </dl>
-          <div class="winter-calendar-heading">
-            <button class="winter-secondary" id="winterPrevMonth" type="button" aria-label="이전 달">‹</button>
-            <h3 id="winterMonth" aria-live="polite"></h3>
-            <button class="winter-secondary" id="winterNextMonth" type="button" aria-label="다음 달">›</button>
-          </div>
-          <div class="winter-calendar" aria-labelledby="winterMonth">
-            <div class="winter-calendar-grid winter-weekdays" aria-hidden="true">
-              <span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span>
-            </div>
-            <div class="winter-calendar-grid" id="winterDays"></div>
-          </div>
-          <p class="winter-calendar-help" id="winterCalendarHelp" hidden>날짜를 누르면 해당 주차를 선택합니다. 일요일 원에 저장한 주간 점수가 표시됩니다.</p>
+          <div class="winter-week-grid" id="winterWeeks" role="group" aria-label="훈련 주차별 점수"></div>
           <div id="winterPersonal" hidden>
           <form id="winterGoalForm">
             <label for="winterGoal">개인 목표</label>
@@ -224,10 +213,8 @@
             <button class="winter-primary" type="submit">목표 저장</button>
           </form>
           <form id="winterReportForm" hidden>
-            <label for="winterWeek">훈련 주차</label>
-            <select id="winterWeek"></select>
             <fieldset id="winterCounts" class="winter-counts">
-              <legend>선택 주차 운동 횟수</legend>
+              <legend id="winterReportLegend">운동 횟수</legend>
               <div class="winter-counter" data-category="strength">
                 <span>근력</span>
                 <button class="winter-secondary" type="button" data-step="-1" aria-label="근력 횟수 줄이기">−</button>
@@ -293,7 +280,7 @@
   <script src="static/club-operations.js?v=20261123-08"></script>
   <script src="static/club-event-panel.js?v=14"></script>
   <script src="static/rowing-quiz/home-event.js?v=20261217-08"></script>
-  <script src="static/winter-training.js?v=3"></script>
+  <script src="static/winter-training.js?v=4"></script>
   <script src="static/supabase-member-auth.js?v=20261206-02"></script>
 </body>
 </html>

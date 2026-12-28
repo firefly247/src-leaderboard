@@ -2,14 +2,13 @@
   'use strict';
   const root=document.getElementById('winterTraining');
   const field=name=>root.querySelector('#winter'+name);
-  const goal=field('Goal'),week=field('Week'),counts=field('Counts');
+  const goal=field('Goal'),counts=field('Counts');
   const counters=[...counts.querySelectorAll('[data-category]')];
-  const inputs=[goal,week,counts,field('Refresh'),...root.querySelectorAll('form button[type="submit"]')];
+  const inputs=[goal,counts,field('Refresh'),...root.querySelectorAll('form button[type="submit"]')];
   const dateLabel=iso=>iso.slice(5).replace('-','.');
-  const months=['2026-12','2027-01','2027-02'];
-  const weekdayNames=['일','월','화','수','목','금','토'];
+  const previewWeeks=Array.from({length:9},(_,index)=>({number:index+1}));
   let member=null,active=false,state=null,generation=0;
-  let monthIndex=0;
+  let selectedWeek=null;
   let draft={};
 
   function showCounts(values={}){
@@ -27,71 +26,41 @@
     field('DraftPoints').textContent=points+'점';
   }
 
-  function showMonth(){
-    const month=months[monthIndex];
-    const date=new Date(month+'-01T00:00:00Z');
-    const firstDay=(date.getUTCDay()+6)%7;
-    field('Month').textContent=date.getUTCFullYear()+'년 '+(date.getUTCMonth()+1)+'월';
-    field('PrevMonth').disabled=monthIndex===0;
-    field('NextMonth').disabled=monthIndex===months.length-1;
-    date.setUTCDate(1-firstDay);
-    const days=[];
-    do{
-      const iso=date.toISOString().slice(0,10);
-      const inMonth=iso.startsWith(month);
-      const schedule=state?.weeks.find(item=>item.start<=iso&&iso<=item.end);
-      const orientation=inMonth&&iso>='2026-12-22'&&iso<='2026-12-27';
-      const canSelect=inMonth&&schedule&&schedule.start<=state.today;
-      const day=document.createElement(canSelect?'button':'div');
-      const isSelected=inMonth&&schedule?.start===week.value;
-      day.className='winter-day';
-      day.classList.toggle('winter-outside',!inMonth);
-      day.classList.toggle('winter-selected',isSelected);
-      day.classList.toggle('winter-orientation',orientation);
-      const number=document.createElement('span');
-      number.className='winter-day-number';
-      number.textContent=date.getUTCDate();
-      day.append(number);
-      let description=dateLabel(iso)+' '+weekdayNames[date.getUTCDay()]+'요일';
-      if(orientation)description+=' · 오리엔테이션';
-      if(inMonth&&schedule){
-        description+=' · '+schedule.number+'주차';
-        if(iso===schedule.end){
-          const workouts=state.me.weekly[schedule.start];
-          const ring=document.createElement('span');
-          ring.className='winter-ring';
-          if(workouts!==undefined){
-            ring.classList.add('winter-ring-saved');
-            description+=' · '+workouts+'점';
-          }else{
-            description+=' · 미기록';
-          }
-          ring.textContent=workouts??'–';
-          ring.setAttribute('aria-hidden','true');
-          day.append(ring);
+  function showWeeks(){
+    const cells=(state?.weeks??previewWeeks).map((schedule,index)=>{
+      const points=state?.me.weekly[schedule.start];
+      const upcoming=Boolean(state&&schedule.start>state.today);
+      const canSelect=Boolean(state&&!upcoming);
+      const cell=document.createElement(canSelect?'button':'div');
+      cell.className='winter-week';
+      const title=document.createElement('span');
+      title.textContent=schedule.number+'주차';
+      const ring=document.createElement('span');
+      ring.className='winter-ring';
+      ring.classList.toggle('winter-ring-saved',points!==undefined);
+      ring.textContent=points!==undefined?points+'점':upcoming?'예정':'–';
+      cell.append(title,ring);
+      if(state){
+        const dates=document.createElement('span');
+        dates.className='winter-week-dates';
+        dates.textContent=dateLabel(schedule.start)+'~'+dateLabel(schedule.end);
+        cell.append(dates);
+        if(canSelect){
+          cell.type='button';
+          cell.setAttribute('aria-pressed',String(selectedWeek?.start===schedule.start));
+          cell.setAttribute('aria-label',title.textContent+' · '+dates.textContent+' · '+(points===undefined?'미기록':ring.textContent));
+          cell.addEventListener('click',()=>{
+            if(root.hasAttribute('aria-busy')||selectedWeek?.start===schedule.start)return;
+            selectedWeek=schedule;
+            field('SaveStatus').textContent='';
+            showWeek();
+            field('Weeks').children[index].focus();
+          });
         }
       }
-      day.title=description;
-      if(canSelect){
-        day.type='button';
-        day.setAttribute('aria-label',description);
-        day.setAttribute('aria-pressed',String(isSelected));
-        const dayIndex=days.length;
-        day.addEventListener('click',()=>{
-          if(root.hasAttribute('aria-busy')||week.value===schedule.start)return;
-          week.value=schedule.start;
-          showWeek({followMonth:false});
-          field('Days').children[dayIndex]?.focus();
-        });
-      }else if(day.childElementCount>1){
-        day.lastElementChild.removeAttribute('aria-hidden');
-        day.lastElementChild.setAttribute('role','img');
-        day.lastElementChild.setAttribute('aria-label',description);
-      }
-      days.push(day);
-      date.setUTCDate(date.getUTCDate()+1);
-    }while(date.toISOString().startsWith(month)||date.getUTCDay()!==1);
-    field('Days').replaceChildren(...days);
+      return cell;
+    });
+    field('Weeks').replaceChildren(...cells);
   }
 
   function message(text='',error=false,saving=false){
@@ -106,33 +75,31 @@
     field('Pending').hidden=!member||Boolean(member.playerName);
     field('Refresh').hidden=!member?.playerName;
     field('Personal').hidden=!state;
-    field('CalendarHelp').hidden=!state;
   }
   function clear(){
     generation++;
     state=null;
-    goal.value='';week.replaceChildren();showCounts();
+    goal.value='';
+    selectedWeek=null;
+    showCounts();
     field('Rows').replaceChildren();
     field('MemberName').textContent='';
     field('Summary').textContent='누적 점수 순';
     field('WeekColumn').textContent='주차';
     field('Empty').hidden=true;
     for(const name of ['MyTotal','MyRank','MyWeeks'])field(name).textContent='—';
-    monthIndex=0;
     root.removeAttribute('aria-busy');
     inputs.forEach(input=>input.disabled=false);
     message();
     privateView();
-    showMonth();
+    showWeeks();
   }
-  function showWeek({followMonth=true}={}){
-    const selected=state.weeks.find(item=>item.start===week.value);
-    if(followMonth&&selected){
-      monthIndex=months.indexOf(selected.end.slice(0,7));
-    }
-    field('WeekColumn').textContent=selected?selected.number+'주차':'주차';
-    const savedCounts=state.me.counts?.[week.value];
-    const oldTotal=state.me.weekly[week.value];
+  function showWeek(){
+    const selectedLabel=selectedWeek?selectedWeek.number+'주차':'주차';
+    field('WeekColumn').textContent=selectedLabel;
+    field('ReportLegend').textContent=selectedLabel+' 운동 횟수';
+    const savedCounts=state.me.counts?.[selectedWeek?.start];
+    const oldTotal=state.me.weekly[selectedWeek?.start];
     const legacy=field('Legacy');
     legacy.hidden=Boolean(savedCounts)||oldTotal===undefined;
     legacy.textContent=legacy.hidden?'':'기존 합계 '+oldTotal+'점이 저장되어 있습니다. 항목별 횟수를 입력하고 저장하면 이 주차의 합계가 바뀝니다.';
@@ -161,13 +128,13 @@
       const fraction=document.createElement('small');
       fraction.textContent=submitted+'/'+progress.max;
       progressCell.append(progress,fraction);
-      const weekly=entry.weekly[week.value];
+      const weekly=entry.weekly[selectedWeek?.start];
       cell('td',weekly===undefined?'—':weekly+'점');
       cell('td',entry.total+'점').className='winter-total';
       return row;
     });
     field('Rows').replaceChildren(...rows);
-    showMonth();
+    showWeeks();
   }
   function render(data,{preserveGoal=false,reportDraft=null}={}){
     state=data;
@@ -179,24 +146,14 @@
     field('MyTotal').textContent=(own?.total??0)+'점';
     field('MyRank').textContent=own?.rank?own.rank+'위':'—';
     field('MyWeeks').textContent=Object.keys(data.me.weekly).length+' / '+data.weeks.length+'주';
-    const selected=week.value;
+    const previousWeek=selectedWeek?.start;
     const available=data.weeks.filter(item=>item.start<=data.today);
-    week.replaceChildren(...available.map(item=>{
-      const option=document.createElement('option');
-      option.value=item.start;
-      option.textContent=item.number+'주차 · '+dateLabel(item.start)+'~'+dateLabel(item.end);
-      return option;
-    }));
-    week.value=available.some(item=>item.start===selected)?selected:available.at(-1)?.start||'';
-    field('ReportForm').hidden=!data.me.goal||!available.length;
+    selectedWeek=available.find(item=>item.start===previousWeek)??available.at(-1)??null;
+    field('ReportForm').hidden=!data.me.goal||!selectedWeek;
     field('GoalHint').hidden=Boolean(data.me.goal);
     field('OrientationHint').hidden=available.length>0;
-    if(!selected){
-      const currentMonth=data.today.slice(0,7);
-      monthIndex=currentMonth<months[0]?0:currentMonth>months.at(-1)?months.length-1:months.indexOf(currentMonth);
-    }
-    showWeek({followMonth:false});
-    if(reportDraft&&selected===week.value)showCounts(reportDraft);
+    showWeek();
+    if(reportDraft&&previousWeek===selectedWeek?.start)showCounts(reportDraft);
     privateView();
   }
   async function run(action,payload,success){
@@ -204,7 +161,7 @@
     const request=++generation;
     const preserveGoal=state&&action!=='winterTrainingGoal'&&goal.value!==state.me.goal;
     const saving=action!=='winterTrainingGet';
-    const savedCounts=state?.me.counts?.[week.value];
+    const savedCounts=state?.me.counts?.[selectedWeek?.start];
     const reportDraft=action!=='winterTrainingReport'&&Object.keys(draft).some(key=>draft[key]!== (savedCounts?.[key]??0))?draft:null;
     root.setAttribute('aria-busy','true');
     inputs.forEach(input=>input.disabled=true);
@@ -235,7 +192,8 @@
   });
   field('ReportForm').addEventListener('submit',event=>{
     event.preventDefault();
-    run('winterTrainingReport',{weekStart:week.value,counts:draft},'주간 운동 횟수를 저장했습니다.');
+    if(!selectedWeek)return;
+    run('winterTrainingReport',{weekStart:selectedWeek.start,counts:draft},'주간 운동 횟수를 저장했습니다.');
   });
   counts.addEventListener('click',event=>{
     const button=event.target.closest('button[data-step]');
@@ -244,9 +202,6 @@
     const value=draft[key]+Number(button.dataset.step);
     if(value>=0&&value<=99)showCounts({...draft,[key]:value});
   });
-  week.addEventListener('change',()=>showWeek());
-  field('PrevMonth').addEventListener('click',()=>{monthIndex--;showMonth();});
-  field('NextMonth').addEventListener('click',()=>{monthIndex++;showMonth();});
   field('Refresh').addEventListener('click',()=>run('winterTrainingGet'));
   document.addEventListener('club-auth-changed',event=>{
     const next=event.detail.member;
@@ -262,5 +217,5 @@
     clear();
     if(active)run('winterTrainingGet');
   }};
-  showMonth();
+  showWeeks();
 })();
