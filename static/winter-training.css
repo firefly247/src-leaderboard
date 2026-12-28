@@ -108,6 +108,12 @@ button.winter-day { cursor: pointer; }
 .winter-training form { display: grid; gap: 8px; }
 .winter-training form + form { margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--winter-line); }
 .winter-training label { font-weight: 700; }
+.winter-counts { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.winter-counts legend { padding: 0 0 6px; font-weight: 700; }
+.winter-counter { display: grid; grid-template-columns: minmax(0, 1fr) 44px 3ch 44px; align-items: center; gap: 8px; }
+.winter-counter output { text-align: center; font-variant-numeric: tabular-nums; font-weight: 750; }
+.winter-counter button { min-height: 44px; padding: 0; font-size: 1.2rem; }
+.winter-score { margin: 4px 0; text-align: end; }
 .winter-training :is(textarea,input,select) {
   width: 100%;
   min-width: 0;
@@ -124,9 +130,9 @@ button.winter-day { cursor: pointer; }
 .winter-guide { margin-top: 16px; line-height: 1.65; }
 .winter-guide h3 { margin-bottom: 4px; font-size: 1rem; }
 .winter-guide ul { padding-inline-start: 1.25em; }
-#winterStatus { margin: 10px 0 0; color: var(--winter-accent); }
-#winterStatus:empty { display: none; }
-#winterStatus.winter-error { color: #ffc3bb; }
+:is(#winterStatus, #winterSaveStatus) { margin: 10px 0 0; color: var(--winter-accent); }
+:is(#winterStatus, #winterSaveStatus):empty { display: none; }
+:is(#winterStatus, #winterSaveStatus).winter-error { color: #ffc3bb; }
 @media (max-width: 760px) {
   .winter-layout { grid-template-columns: minmax(0,1fr); }
 }

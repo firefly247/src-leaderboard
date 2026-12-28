@@ -7,6 +7,8 @@ const weeks = Array.from({length:9}, (_, index) => {
   return {number:index+1,start,end:monday.toISOString().slice(0,10)};
 });
 const dateFormat = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
+const categories = ['strength','skill','endurance'];
+const validCount = count => Number.isInteger(count) && count >= 0 && count <= 99;
 export const WINTER_ACTIONS = new Set(['winterTrainingGet','winterTrainingGoal','winterTrainingReport']);
 
 async function allRows(rest,table,query) {
@@ -33,23 +35,39 @@ export async function handleWinterTraining(action,payload,member,rest,now=new Da
     return {goal};
   }
   if(action==='winterTrainingReport'){
-    const {weekStart,workouts}=payload;
+    const {weekStart,counts}=payload;
     if(!weeks.some(week=>week.start===weekStart)||weekStart>today)throw new Error('기록할 수 있는 훈련 주차를 선택해 주세요.');
-    if(!Number.isInteger(workouts)||workouts<0||workouts>99)throw new Error('운동 횟수는 0~99 사이의 정수로 입력해 주세요.');
+    const entry={user_id:member.user_id,week_start:weekStart};
+    if(counts===undefined){
+      if(!validCount(payload.workouts))throw new Error('운동 횟수는 0~99 사이의 정수로 입력해 주세요.');
+      entry.workouts=payload.workouts;
+    }else{
+      if(!counts||!categories.every(key=>validCount(counts[key])))throw new Error('근력·스킬·지구력 횟수는 각각 0~99 사이의 정수로 입력해 주세요.');
+      entry.workouts=0;
+      for(const key of categories){
+        entry[key]=counts[key];
+        entry.workouts+=counts[key];
+      }
+    }
     const own=await rest(members+'?select=user_id&user_id=eq.'+encodeURIComponent(member.user_id),undefined,'GET');
     if(!own.length)throw new Error('개인 목표를 먼저 저장해 주세요.');
-    await rest(reports,{user_id:member.user_id,week_start:weekStart,workouts},'POST',merge);
-    return {weekStart,workouts};
+    await rest(reports,entry,'POST',merge);
+    return {weekStart,workouts:entry.workouts};
   }
 
   const [participants,records]=await Promise.all([
     allRows(rest,members,'select=user_id,member_name,goal&order=user_id'),
-    allRows(rest,reports,'select=user_id,week_start,workouts&order=user_id,week_start'),
+    allRows(rest,reports,'select=user_id,week_start,workouts,strength,skill,endurance&order=user_id,week_start'),
   ]);
   const weeklyByUser=new Map();
+  const myCounts={};
   for(const record of records){
     if(!weeklyByUser.has(record.user_id))weeklyByUser.set(record.user_id,{});
     weeklyByUser.get(record.user_id)[record.week_start]=record.workouts;
+    if(record.user_id===member.user_id&&Number.isInteger(record.strength)){
+      const {strength,skill,endurance}=record;
+      myCounts[record.week_start]={strength,skill,endurance};
+    }
   }
   const leaderboard=participants.map(row=>{
     const weekly=weeklyByUser.get(row.user_id)||{};
@@ -61,5 +79,5 @@ export async function handleWinterTraining(action,payload,member,rest,now=new Da
     row.rank=row.total>0?rank:null;
   });
   const me=leaderboard.find(row=>row.isMe);
-  return {weeks,today,leaderboard,me:{name:member.player_name,goal:me?.goal||'',weekly:me?.weekly||{}}};
+  return {weeks,today,leaderboard,me:{name:member.player_name,goal:me?.goal||'',weekly:me?.weekly||{},counts:myCounts}};
 }
