@@ -139,8 +139,12 @@ button.winter-week[aria-pressed="true"] { border-color: var(--winter-accent); ba
 }
 .winter-training textarea { resize: vertical; }
 .winter-guide { margin-top: 16px; line-height: 1.65; }
+.winter-guide details { margin-top: 8px; padding: 0 12px; border: 1px solid var(--winter-line); border-radius: 8px; }
+.winter-guide summary { padding: 10px 0; font-weight: 700; cursor: pointer; }
+.winter-guide summary:focus-visible { outline: 2px solid var(--winter-accent); outline-offset: 2px; }
+.winter-guide details[open] > summary { border-bottom: 1px solid var(--winter-line); color: var(--winter-accent); }
 .winter-guide h3 { margin-bottom: 4px; font-size: 1rem; }
-.winter-guide ul { padding-inline-start: 1.25em; }
+.winter-guide :is(ul,ol) { padding-inline-start: 1.5em; }
 :is(#winterStatus, #winterSaveStatus) { margin: 10px 0 0; color: var(--winter-accent); }
 :is(#winterStatus, #winterSaveStatus):empty { display: none; }
 :is(#winterStatus, #winterSaveStatus).winter-error { color: #ffc3bb; }

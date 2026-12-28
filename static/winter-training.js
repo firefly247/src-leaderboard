@@ -8,9 +8,20 @@
   const dateLabel=iso=>iso.slice(5).replace('-','.');
   const previewWeeks=Array.from({length:9},(_,index)=>({number:index+1}));
   const ringCategories=[['strength','근력'],['skill','스킬'],['endurance','지구력']];
+  const guideDateFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
   let member=null,active=false,state=null,generation=0;
   let selectedWeek=null;
+  let lastGuideDate='';
   let draft={};
+
+  function openCurrentGuide(){
+    const today=guideDateFormat.format(new Date());
+    if(today===lastGuideDate)return;
+    lastGuideDate=today;
+    for(const guide of root.querySelectorAll('details[name="winter-week-guides"]')){
+      guide.open=guide.dataset.start<=today&&today<=guide.dataset.end;
+    }
+  }
 
   function showCounts(values={}){
     draft={};
@@ -230,7 +241,10 @@
     if(next===active)return;
     active=next;
     clear();
-    if(active)run('winterTrainingGet');
+    if(active){
+      openCurrentGuide();
+      run('winterTrainingGet');
+    }
   }};
   showWeeks();
 })();
