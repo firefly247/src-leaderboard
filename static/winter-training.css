@@ -40,6 +40,8 @@
   cursor: pointer;
 }
 .winter-primary { color: #10243a; background: var(--winter-accent); border-color: var(--winter-accent); }
+.winter-refresh { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
+.winter-refresh:hover:not(:disabled) { color: var(--winter-accent); }
 .winter-training :is(input,select,textarea,button):focus-visible { outline: 2px solid var(--winter-accent); outline-offset: 3px; }
 .winter-training button:disabled { opacity: .55; cursor: default; }
 .winter-table-wrap { overflow: auto; }
@@ -83,18 +85,36 @@ button.winter-week:hover { background: #23425b; }
 button.winter-week[aria-pressed="true"] { border-color: var(--winter-accent); background: #23425b; }
 .winter-training .winter-week:focus-visible { outline-offset: -3px; }
 .winter-week-dates { color: var(--winter-muted); font-size: .7rem; font-weight: 400; white-space: nowrap; }
+.winter-ring-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 14px;
+  padding: 0;
+  margin: 0 0 8px;
+  list-style: none;
+  font-size: .8rem;
+}
+.winter-ring-legend li { display: flex; align-items: center; gap: 5px; }
+.winter-ring-legend li::before { content: ""; width: .65em; height: .65em; border: 2px solid var(--ring-color); border-radius: 50%; }
+.winter-rings { display: grid; place-items: center; width: 44px; height: 44px; }
 .winter-ring {
-  display: grid;
-  place-items: center;
-  width: 40px;
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: var(--ring-size);
   aspect-ratio: 1;
-  border: 1px dashed #8a9cb3;
+  border: 1px dashed #596b83;
   border-radius: 50%;
+}
+.winter-ring-legend li[data-category="strength"], .winter-ring[data-category="strength"] { --ring-color: #fb7185; --ring-size: 44px; }
+.winter-ring-legend li[data-category="skill"], .winter-ring[data-category="skill"] { --ring-color: #4ade80; --ring-size: 34px; }
+.winter-ring-legend li[data-category="endurance"], .winter-ring[data-category="endurance"] { --ring-color: #38bdf8; --ring-size: 24px; }
+.winter-ring.winter-ring-done { border: 3px solid var(--ring-color); }
+.winter-week-score {
   color: var(--winter-muted);
-  font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
-.winter-ring-saved { border: 2px solid #60e0b0; box-shadow: inset 0 0 0 2px #2d6ba0; color: #d2ffe6; }
+.winter-week:has(.winter-ring-done) .winter-week-score { color: #d2ffe6; }
 #winterPersonal { margin-top: 12px; }
 .winter-training form { display: grid; gap: 8px; }
 .winter-training form + form { margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--winter-line); }

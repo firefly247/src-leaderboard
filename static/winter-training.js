@@ -7,6 +7,7 @@
   const inputs=[goal,counts,field('Refresh'),...root.querySelectorAll('form button[type="submit"]')];
   const dateLabel=iso=>iso.slice(5).replace('-','.');
   const previewWeeks=Array.from({length:9},(_,index)=>({number:index+1}));
+  const ringCategories=[['strength','근력'],['skill','스킬'],['endurance','지구력']];
   let member=null,active=false,state=null,generation=0;
   let selectedWeek=null;
   let draft={};
@@ -29,17 +30,27 @@
   function showWeeks(){
     const cells=(state?.weeks??previewWeeks).map((schedule,index)=>{
       const points=state?.me.weekly[schedule.start];
+      const savedCounts=state?.me.counts?.[schedule.start];
       const upcoming=Boolean(state&&schedule.start>state.today);
       const canSelect=Boolean(state&&!upcoming);
       const cell=document.createElement(canSelect?'button':'div');
       cell.className='winter-week';
       const title=document.createElement('span');
       title.textContent=schedule.number+'주차';
-      const ring=document.createElement('span');
-      ring.className='winter-ring';
-      ring.classList.toggle('winter-ring-saved',points!==undefined);
-      ring.textContent=points!==undefined?points+'점':upcoming?'예정':'–';
-      cell.append(title,ring);
+      const rings=document.createElement('span');
+      rings.className='winter-rings';
+      rings.setAttribute('aria-hidden','true');
+      for(const [category] of ringCategories){
+        const ring=document.createElement('span');
+        ring.className='winter-ring';
+        ring.dataset.category=category;
+        ring.classList.toggle('winter-ring-done',savedCounts?.[category]>0);
+        rings.append(ring);
+      }
+      const score=document.createElement('span');
+      score.className='winter-week-score';
+      score.textContent=points!==undefined?points+'점':upcoming?'예정':'–';
+      cell.append(title,rings,score);
       if(state){
         const dates=document.createElement('span');
         dates.className='winter-week-dates';
@@ -48,7 +59,11 @@
         if(canSelect){
           cell.type='button';
           cell.setAttribute('aria-pressed',String(selectedWeek?.start===schedule.start));
-          cell.setAttribute('aria-label',title.textContent+' · '+dates.textContent+' · '+(points===undefined?'미기록':ring.textContent));
+          const summary=points===undefined?'미기록':score.textContent;
+          const details=savedCounts
+            ? ringCategories.map(([key,label])=>label+' '+savedCounts[key]+'회').join(', ')
+            : points===undefined?'':'항목별 기록 없음';
+          cell.setAttribute('aria-label',[title.textContent,dates.textContent,summary,details].filter(Boolean).join(' · '));
           cell.addEventListener('click',()=>{
             if(root.hasAttribute('aria-busy')||selectedWeek?.start===schedule.start)return;
             selectedWeek=schedule;

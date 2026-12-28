@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="static/member-auth.css?v=20261103-03">
   <link rel="stylesheet" href="static/admin-notifications.css?v=20261103-01">
   <link rel="stylesheet" href="static/club-home.css?v=20261227-01">
-  <link rel="stylesheet" href="static/winter-training.css?v=5">
+  <link rel="stylesheet" href="static/winter-training.css?v=6">
 </head>
 <body>
   <header class="site-header">
@@ -180,7 +180,7 @@
         <section class="winter-card" aria-labelledby="winterRankingTitle">
           <div class="winter-card-heading">
             <div><h2 id="winterRankingTitle">전체 순위</h2><p id="winterSummary">누적 점수 순</p></div>
-            <button id="winterRefresh" class="winter-secondary" type="button" hidden>새로고침</button>
+            <button id="winterRefresh" class="winter-secondary winter-refresh" type="button" aria-label="동계훈련 기록 새로고침" title="새로고침" hidden><span aria-hidden="true">↻</span></button>
           </div>
           <div id="winterGuest">
             <p>카카오 로그인 후 리더보드를 확인하고 운동을 기록할 수 있습니다.</p>
@@ -205,7 +205,12 @@
             <div><dt>내 순위</dt><dd id="winterMyRank">—</dd></div>
             <div><dt>기록한 주차</dt><dd id="winterMyWeeks">—</dd></div>
           </dl>
-          <div class="winter-week-grid" id="winterWeeks" role="group" aria-label="훈련 주차별 점수"></div>
+          <ul class="winter-ring-legend" aria-label="운동별 원 색상">
+            <li data-category="strength">근력</li>
+            <li data-category="skill">스킬</li>
+            <li data-category="endurance">지구력</li>
+          </ul>
+          <div class="winter-week-grid" id="winterWeeks" role="group" aria-label="훈련 주차별 점수와 운동 기록"></div>
           <div id="winterPersonal" hidden>
           <form id="winterGoalForm">
             <label for="winterGoal">개인 목표</label>
@@ -280,7 +285,7 @@
   <script src="static/club-operations.js?v=20261123-08"></script>
   <script src="static/club-event-panel.js?v=14"></script>
   <script src="static/rowing-quiz/home-event.js?v=20261217-08"></script>
-  <script src="static/winter-training.js?v=4"></script>
+  <script src="static/winter-training.js?v=5"></script>
   <script src="static/supabase-member-auth.js?v=20261206-02"></script>
 </body>
 </html>
